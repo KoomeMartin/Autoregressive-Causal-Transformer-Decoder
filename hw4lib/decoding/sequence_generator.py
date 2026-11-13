@@ -312,8 +312,70 @@ class SequenceGenerator:
         if repeat_penalty <= 0:
             raise ValueError("repeat_penalty must be > 0")
 
-        # TODO: Implement beam search if you choose to.
-        raise NotImplementedError
+        batch_size, prompt_length = x.shape
+        eos_id = self.tokenizer.eos_id
+        budget = self.max_length - prompt_length
+
+        # Nothing to generate: every beam is the prompt with a zero score
+        if budget == 0:
+            sequences = x.unsqueeze(1).repeat(1, beam_width, 1)
+            scores = torch.zeros(batch_size, beam_width, device=x.device)
+            return sequences, scores
+
+        # Step 1: score the prompt once and seed the beams with its top tokens.
+        # Expanding the prompt first would give beam_width identical rows and
+        # therefore duplicate beams.
+        logits = self.score_fn(x)  # (batch_size, vocab_size)
+        logits = self._apply_repeat_penalty(logits, x, repeat_penalty)
+        log_probs = torch.log_softmax(logits.float(), dim=-1)
+        scores, first_tokens = log_probs.topk(beam_width, dim=-1)  # (batch_size, beam_width)
+
+        sequences = torch.cat(
+            [x.unsqueeze(1).expand(-1, beam_width, -1), first_tokens.unsqueeze(-1)],
+            dim=-1,
+        )  # (batch_size, beam_width, prompt_length + 1)
+        finished = first_tokens == eos_id
+
+        # Later steps: expand every beam, keep the best beam_width candidates
+        for _ in range(budget - 1):
+            if finished.all():
+                break
+
+            seq_len = sequences.size(-1)
+            # Beam search rescores the full prefix; the KV cache is not reordered
+            flat_logits = self.score_fn(sequences.reshape(batch_size * beam_width, seq_len))
+            logits = flat_logits.view(batch_size, beam_width, -1)
+            logits = self._apply_repeat_penalty(logits, sequences, repeat_penalty)
+            log_probs = torch.log_softmax(logits.float(), dim=-1)  # (batch_size, beam_width, vocab_size)
+            vocab_size = log_probs.size(-1)
+
+            # A finished beam can only extend with EOS at zero cost, so its
+            # score stays fixed and it yields exactly one candidate
+            eos_only = torch.full_like(log_probs, float("-inf"))
+            eos_only[..., eos_id] = 0.0
+            log_probs = torch.where(finished.unsqueeze(-1), eos_only, log_probs)
+
+            # Score every (beam, token) pair and keep the top beam_width overall
+            candidates = (scores.unsqueeze(-1) + log_probs).view(batch_size, -1)
+            scores, flat_index = candidates.topk(beam_width, dim=-1)
+            parent_beam = flat_index // vocab_size  # (batch_size, beam_width)
+            next_tokens = flat_index % vocab_size
+
+            # Reorder the surviving prefixes and append their new tokens
+            parent_index = parent_beam.unsqueeze(-1).expand(-1, -1, seq_len)
+            sequences = torch.cat(
+                [sequences.gather(1, parent_index), next_tokens.unsqueeze(-1)],
+                dim=-1,
+            )
+            finished = finished.gather(1, parent_beam) | (next_tokens == eos_id)
+
+        # Best beam first in every batch row
+        scores, order = scores.sort(dim=-1, descending=True)
+        sequences = sequences.gather(
+            1,
+            order.unsqueeze(-1).expand(-1, -1, sequences.size(-1)),
+        )
+        return sequences, scores
 
     def generate_sample(
             self,

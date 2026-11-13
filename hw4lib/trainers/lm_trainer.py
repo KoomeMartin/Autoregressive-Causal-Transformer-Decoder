@@ -720,4 +720,26 @@ class LMTrainer(BaseTrainer):
             "greedy": greedy_config,
             "sample": sample_config,
         }
+
+        # Optional beam search, enabled by generation.beam_width > 1 in the
+        # config. Off by default so the default strategies stay greedy/sample.
+        generation_settings = self.config.get("generation") or {}
+        beam_width = generation_settings.get("beam_width", 1)
+        if (
+            not isinstance(beam_width, int)
+            or isinstance(beam_width, bool)
+            or beam_width < 1
+        ):
+            raise ValueError("generation.beam_width must be a positive integer")
+        if beam_width > 1:
+            beam_config = common_config.copy()
+            beam_config.update(
+                {
+                    "beam_width": beam_width,
+                    "repeat_penalty": generation_settings.get("repeat_penalty", 1.0),
+                    "top_k": 0,
+                    "top_p": 0.0,
+                }
+            )
+            configs["beam"] = beam_config
         return configs
