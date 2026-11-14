@@ -15,8 +15,7 @@ wandb/
 config.yaml
 submission_evidence/
 handin.tar.gz
-training_screenshot.png
+# training_screenshot.png
 
 # Course handout PDF (not needed on Kaggle)
 F26_HW4P1_writeup.pdf
-EOF
