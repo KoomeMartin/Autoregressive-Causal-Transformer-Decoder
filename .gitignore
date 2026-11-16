@@ -19,3 +19,11 @@ handin.tar.gz
 
 # Course handout PDF (not needed on Kaggle)
 F26_HW4P1_writeup.pdf
+
+# HW4P2: data, Kaggle files, generated outputs
+data/
+config_p2.yaml
+results.csv
+*.zip
+submission/
+F26_HW4P2_Writeup.pdf

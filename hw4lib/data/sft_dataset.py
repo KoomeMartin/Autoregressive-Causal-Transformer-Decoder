@@ -37,21 +37,43 @@ class SFTDataset(Dataset):
 
     def _make_example(self, prompt, answer):
         """Return shifted input_ids and labels; supervise response and EOS only."""
-        # TODO: Join prompt, response, and EOS. Shift once for next-token prediction.
-        # The first response target sits at index len(prompt) - 1.
-        raise NotImplementedError("Complete _make_example")
+        # Full causal sequence: prompt, response, then EOS so the model learns to stop
+        sequence = torch.tensor(
+            list(prompt) + list(answer) + [self.tokenizer.eos_id],
+            dtype=torch.long,
+        )
+        # Shift once: position t reads sequence[t] and predicts sequence[t + 1]
+        input_ids = sequence[:-1].clone()
+        labels = sequence[1:].clone()
+        # Targets before index len(prompt) - 1 are prompt tokens: exclude them
+        # from the loss. The first response target sits at len(prompt) - 1.
+        labels[: len(prompt) - 1] = -100
+        return {"input_ids": input_ids, "labels": labels}
 
     def __len__(self):
-        # TODO: Return the number of prompt/response pairs.
-        raise NotImplementedError("Complete __len__")
+        return len(self.examples)
 
     def __getitem__(self, index):
-        # TODO: Return one example without allowing the caller to alter stored tensors.
-        raise NotImplementedError("Complete __getitem__")
+        # Clone so callers cannot modify the stored example in place
+        example = self.examples[index]
+        return {key: value.clone() for key, value in example.items()}
 
     def collate_fn(self, examples):
         """Right-pad inputs with EOS, and labels with -100 (not EOS)."""
         if not examples:
             raise ValueError("Cannot collate an empty batch")
-        # TODO: Pad each field to the longest example in this batch.
-        raise NotImplementedError("Complete collate_fn")
+        # Right-pad to the longest example in this batch. Padded inputs are EOS
+        # (any real token works: causal attention keeps them out of real
+        # positions), and padded labels are -100 so they add no loss. A real
+        # EOS target keeps its label.
+        input_ids = pad_sequence(
+            [example["input_ids"] for example in examples],
+            batch_first=True,
+            padding_value=self.tokenizer.eos_id,
+        )
+        labels = pad_sequence(
+            [example["labels"] for example in examples],
+            batch_first=True,
+            padding_value=-100,
+        )
+        return {"input_ids": input_ids.long(), "labels": labels.long()}

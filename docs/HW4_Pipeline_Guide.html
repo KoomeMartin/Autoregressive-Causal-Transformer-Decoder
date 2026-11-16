@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW4 Pipeline Guide</title>
+<style>
+:root {
+  --bg: #f7f7f4;
+  --surface: #ffffff;
+  --surface-2: #f0efe9;
+  --text: #1d1d1b;
+  --muted: #5f5e58;
+  --border: #dcdad2;
+  --accent: #b5532f;
+  --accent-soft: #f6e4dc;
+  --p1: #2f6db5;
+  --p1-soft: #e1ebf7;
+  --p2: #2e8a5c;
+  --p2-soft: #dff1e7;
+  --warn: #9a6a00;
+  --warn-soft: #fbf0d4;
+  --mask: #c9c6bd;
+  --mask-text: #6b6961;
+  --code-bg: #f3f2ed;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161614;
+    --surface: #1f1f1c;
+    --surface-2: #282824;
+    --text: #ecebe6;
+    --muted: #a9a79e;
+    --border: #3a3934;
+    --accent: #e0805b;
+    --accent-soft: #3d2a21;
+    --p1: #7aa9e6;
+    --p1-soft: #1f2d40;
+    --p2: #6cc495;
+    --p2-soft: #1c3529;
+    --warn: #e2b54a;
+    --warn-soft: #3a3020;
+    --mask: #45443e;
+    --mask-text: #9a988f;
+    --code-bg: #262622;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161614;
+  --surface: #1f1f1c;
+  --surface-2: #282824;
+  --text: #ecebe6;
+  --muted: #a9a79e;
+  --border: #3a3934;
+  --accent: #e0805b;
+  --accent-soft: #3d2a21;
+  --p1: #7aa9e6;
+  --p1-soft: #1f2d40;
+  --p2: #6cc495;
+  --p2-soft: #1c3529;
+  --warn: #e2b54a;
+  --warn-soft: #3a3020;
+  --mask: #45443e;
+  --mask-text: #9a988f;
+  --code-bg: #262622;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+code, pre, .mono { font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: .88em; }
+code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; margin: 10px 0; line-height: 1.45; }
+pre code { background: none; padding: 0; }
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.25; }
+h1 { font-size: 2rem; margin: 0 0 .3rem; }
+h2 { font-size: 1.45rem; margin: 0 0 .4rem; }
+h3 { font-size: 1.05rem; margin: 1.2rem 0 .4rem; }
+p { margin: .5rem 0; }
+
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; max-width: 1240px; margin: 0 auto; padding: 0 24px 80px; }
+nav.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 28px 0; font-size: .9rem; }
+nav.toc .group { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .72rem; color: var(--muted); margin: 16px 0 6px; }
+nav.toc a { display: block; padding: 4px 10px; border-left: 3px solid transparent; color: var(--text); text-decoration: none; border-radius: 0 6px 6px 0; }
+nav.toc a:hover { background: var(--surface-2); }
+nav.toc a.active { border-left-color: var(--accent); background: var(--accent-soft); }
+nav.toc a .n { display: inline-block; width: 1.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
+main { padding: 28px 0; min-width: 0; }
+
+header.hero { padding: 8px 0 20px; }
+header.hero .sub { color: var(--muted); font-size: 1.05rem; max-width: 760px; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+.pill.p1 { background: var(--p1-soft); color: var(--p1); }
+.pill.p2 { background: var(--p2-soft); color: var(--p2); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+
+section.step { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; margin: 22px 0; box-shadow: var(--shadow); scroll-margin-top: 12px; }
+section.step.p1 { border-top: 4px solid var(--p1); }
+section.step.p2 { border-top: 4px solid var(--p2); }
+section.step.lab { border-top: 4px solid var(--accent); }
+.step-head { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+.step-num { font-weight: 800; font-size: 1.1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lede { color: var(--muted); }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 12px; }
+.box { background: var(--surface-2); border-radius: 10px; padding: 14px 16px; }
+.box h4 { margin: 0 0 6px; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.box ul { margin: 0; padding-left: 18px; }
+.box li { margin: 3px 0; }
+.box.knobs { border-left: 3px solid var(--accent); }
+.box.where { border-left: 3px solid var(--muted); }
+.box.pitfall { border-left: 3px solid var(--warn); background: var(--warn-soft); }
+
+/* Pipeline map */
+.map { margin: 18px 0 8px; display: grid; gap: 14px; }
+.map-row { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding-bottom: 6px; }
+.map-label { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; padding: 6px 4px; border-radius: 6px; margin-right: 8px; text-align: center; }
+.map-label.p1 { background: var(--p1-soft); color: var(--p1); }
+.map-label.p2 { background: var(--p2-soft); color: var(--p2); }
+.node { flex: 0 0 auto; min-width: 118px; max-width: 150px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 8px 10px; text-decoration: none; color: var(--text); font-size: .82rem; line-height: 1.3; transition: transform .12s, border-color .12s; }
+.node:hover { transform: translateY(-2px); border-color: var(--accent); }
+.node b { display: block; font-size: .88rem; margin-bottom: 2px; }
+.node span { color: var(--muted); }
+.map-row.p1 .node { border-color: color-mix(in srgb, var(--p1) 45%, var(--border)); }
+.map-row.p2 .node { border-color: color-mix(in srgb, var(--p2) 45%, var(--border)); }
+.arrow { flex: 0 0 22px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.1rem; }
+.bridge { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1.5px dashed var(--accent); border-radius: 10px; background: var(--accent-soft); font-size: .88rem; }
+
+/* Token strips */
+.tokens { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.tok { min-width: 34px; padding: 4px 6px; border-radius: 6px; text-align: center; font-size: .8rem; background: var(--surface-2); border: 1px solid var(--border); }
+.tok small { display: block; font-size: .65rem; color: var(--muted); }
+.tok.x { background: var(--p1-soft); border-color: var(--p1); }
+.tok.y { background: var(--accent-soft); border-color: var(--accent); }
+.tok.prompt { background: var(--p1-soft); border-color: color-mix(in srgb, var(--p1) 60%, var(--border)); }
+.tok.resp { background: var(--p2-soft); border-color: var(--p2); }
+.tok.eos { background: var(--accent-soft); border-color: var(--accent); }
+.tok.masked { background: var(--mask); color: var(--mask-text); border-color: var(--mask); }
+.tok.pad { background: transparent; border-style: dashed; color: var(--muted); }
+.row-label { font-size: .78rem; color: var(--muted); width: 72px; flex: 0 0 72px; align-self: center; }
+.token-row { display: flex; gap: 8px; align-items: center; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .8rem; color: var(--muted); margin: 6px 0; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid var(--border); }
+
+/* Architecture stack */
+.arch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.stack { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+.layer { border: 1.5px solid var(--border); border-radius: 9px; padding: 8px 12px; background: var(--surface); font-size: .88rem; display: flex; justify-content: space-between; gap: 10px; }
+.layer .shape { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.layer.emb { border-color: var(--p1); }
+.layer.head { border-color: var(--accent); }
+.down { text-align: center; color: var(--muted); line-height: 1.1; font-size: .9rem; }
+.repeat { border: 2px dashed var(--p1); border-radius: 12px; padding: 10px; position: relative; margin: 2px 0; }
+.repeat::before { content: attr(data-label); position: absolute; top: -11px; right: 12px; background: var(--surface); color: var(--p1); font-weight: 700; font-size: .8rem; padding: 0 6px; }
+.sub-layer { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; font-size: .85rem; margin: 4px 0; }
+.residual { font-size: .78rem; color: var(--accent); text-align: right; }
+
+/* Controls */
+.controls { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; margin: 10px 0; }
+.ctl { display: flex; flex-direction: column; gap: 3px; font-size: .82rem; color: var(--muted); }
+.ctl input[type=range] { width: 170px; accent-color: var(--accent); }
+.ctl input[type=number], .ctl select { width: 110px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
+.ctl output { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.check { display: flex; gap: 6px; align-items: center; font-size: .85rem; }
+.check input { accent-color: var(--accent); }
+.btns { display: flex; gap: 6px; flex-wrap: wrap; }
+button.chip { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 5px 12px; border-radius: 999px; font: inherit; font-size: .82rem; cursor: pointer; }
+button.chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.stat { display: inline-block; background: var(--surface-2); border-radius: 8px; padding: 8px 12px; margin: 4px 6px 4px 0; font-size: .82rem; color: var(--muted); }
+.stat b { display: block; color: var(--text); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.stat.good b { color: var(--p2); }
+.stat.bad b { color: #c23b3b; }
+
+/* Mask grid */
+.mask-wrap { overflow-x: auto; }
+.mask-grid { display: inline-grid; gap: 2px; margin-top: 6px; }
+.mask-grid .c { width: 24px; height: 24px; border-radius: 4px; font-size: .62rem; display: flex; align-items: center; justify-content: center; }
+.mask-grid .c.ok { background: var(--p2-soft); border: 1px solid var(--p2); }
+.mask-grid .c.cached { background: var(--p1-soft); border: 1px solid var(--p1); }
+.mask-grid .c.no { background: var(--mask); }
+.mask-grid .lab { width: 24px; height: 24px; font-size: .62rem; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+
+/* GQA */
+.gqa { display: block; width: 100%; max-width: 520px; height: auto; }
+.gqa text { fill: var(--text); font-size: 12px; }
+.gqa .q { fill: var(--p1-soft); stroke: var(--p1); }
+.gqa .kv { fill: var(--accent-soft); stroke: var(--accent); }
+.gqa line { stroke: var(--muted); stroke-width: 1.4; }
+
+/* Bars */
+.bars { display: grid; gap: 5px; margin-top: 8px; }
+.bar-row { display: grid; grid-template-columns: 80px minmax(0, 1fr) 64px; gap: 8px; align-items: center; font-size: .85rem; }
+.bar-track { background: var(--surface-2); border-radius: 5px; height: 18px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--p2); border-radius: 5px; transition: width .2s; }
+.bar-row.cut .bar-fill { background: var(--mask); }
+.bar-row.cut { color: var(--muted); text-decoration: line-through; }
+.bar-row .v { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Meter */
+.meter { height: 16px; background: var(--surface-2); border-radius: 8px; position: relative; overflow: hidden; margin: 8px 0 2px; }
+.meter .fill { height: 100%; background: var(--p2); transition: width .2s; }
+.meter .fill.lora { background: var(--accent); position: absolute; top: 0; }
+.meter .cap { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #c23b3b; }
+.meter-scale { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); }
+
+/* Flow */
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+.flow .f { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: .82rem; }
+.flow .f.hot { border-color: var(--accent); background: var(--accent-soft); }
+.flow .to { color: var(--muted); }
+
+svg.chart { width: 100%; height: auto; max-width: 640px; display: block; }
+svg.chart .axis { stroke: var(--border); }
+svg.chart .grid { stroke: var(--border); stroke-dasharray: 3 4; }
+svg.chart .line { fill: none; stroke: var(--accent); stroke-width: 2.4; }
+svg.chart .warm { fill: var(--accent-soft); }
+svg.chart text { fill: var(--muted); font-size: 11px; }
+
+/* LoRA diagram */
+.lora-diag { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin: 10px 0; }
+.mat { border: 1.5px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; font-size: .85rem; background: var(--surface-2); }
+.mat.frozen { border-color: var(--p1); background: var(--p1-soft); }
+.mat.train { border-color: var(--accent); background: var(--accent-soft); }
+.lora-branch { display: flex; align-items: center; gap: 6px; justify-content: center; flex-wrap: wrap; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.hidden { display: none; }
+details { margin: 4px 0; }
+details summary { cursor: pointer; color: var(--accent); font-size: .82rem; }
+
+.callout { border-radius: 10px; padding: 12px 16px; margin: 12px 0; background: var(--accent-soft); border-left: 4px solid var(--accent); }
+.callout.warn { background: var(--warn-soft); border-left-color: var(--warn); }
+.theme-toggle { position: fixed; top: 14px; right: 16px; z-index: 5; }
+footer { color: var(--muted); font-size: .85rem; margin-top: 40px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 0 16px 60px; gap: 0; }
+  nav.toc { display: none; }
+  .arch { grid-template-columns: minmax(0, 1fr); }
+  section.step { padding: 18px 16px; }
+  h1 { font-size: 1.6rem; }
+  .lora-diag { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<button class="chip theme-toggle" id="themeToggle" type="button" aria-label="Toggle colour theme">◐ Theme</button>
+<div class="layout">
+<nav class="toc" id="toc">
+  <div class="group">Overview</div>
+  <a href="#map"><span class="n">0</span>Pipeline map</a>
+  <div class="group">P1 · Pretraining</div>
+  <a href="#data"><span class="n">1</span>Token shards &amp; windows</a>
+  <a href="#model"><span class="n">2</span>Model architecture</a>
+  <a href="#attention"><span class="n">3</span>Attention, RoPE &amp; KV cache</a>
+  <a href="#params"><span class="n">4</span>Parameter budget</a>
+  <a href="#training"><span class="n">5</span>Training loop</a>
+  <a href="#eval"><span class="n">6</span>Perplexity</a>
+  <a href="#decoding"><span class="n">7</span>Decoding</a>
+  <div class="group">Bridge</div>
+  <a href="#bridge"><span class="n">8</span>Checkpoint hand-off</a>
+  <div class="group">P2 · Fine-tuning</div>
+  <a href="#webnlg"><span class="n">9</span>WebNLG prompts</a>
+  <a href="#sft"><span class="n">10</span>SFT examples &amp; masking</a>
+  <a href="#lora"><span class="n">11</span>Full FT vs LoRA</a>
+  <a href="#sfttrain"><span class="n">12</span>Training &amp; selection</a>
+  <a href="#submit"><span class="n">13</span>Submission</a>
+  <div class="group">Experiments</div>
+  <a href="#lab"><span class="n">14</span>Ablation lab</a>
+</nav>
+
+<main>
+<header class="hero">
+  <span class="pill p1">HW4P1 pretraining</span> <span class="pill p2">HW4P2 fine-tuning</span>
+  <h1>From a blank decoder to a data-to-text model</h1>
+  <p class="sub">Your HW4 pipeline, one step at a time: pretraining a 48.9M-parameter GPT-style decoder on GPT-2 token shards, then fine-tuning it to turn WebNLG RDF triples into English. Every step names the file that implements it, the numbers in your config, and the knobs worth turning in experiments.</p>
+</header>
+
+<!-- 0. MAP -->
+<section class="step lab" id="map">
+  <div class="step-head"><span class="step-num">0</span><h2>Pipeline map</h2></div>
+  <p class="lede">Click any box to jump to its step. Both rows share one codebase (<code>hw4lib/</code>). The P1 checkpoint is the only thing that crosses from the top row to the bottom.</p>
+  <div class="map">
+    <div class="map-row p1">
+      <div class="map-label p1">P1</div>
+      <a class="node" href="#data"><b>1 · Shards</b><span>uint16 GPT-2 ids → T+1 windows</span></a><div class="arrow">→</div>
+      <a class="node" href="#model"><b>2 · Model</b><span>8 pre-LN decoder layers</span></a><div class="arrow">→</div>
+      <a class="node" href="#attention"><b>3 · Attention</b><span>GQA, RoPE, KV cache</span></a><div class="arrow">→</div>
+      <a class="node" href="#params"><b>4 · Budget</b><span>48.9M ≤ 60M cap</span></a><div class="arrow">→</div>
+      <a class="node" href="#training"><b>5 · Train</b><span>AMP, accumulation, cosine</span></a><div class="arrow">→</div>
+      <a class="node" href="#eval"><b>6 · Evaluate</b><span>char PPL ≤ 3.5</span></a><div class="arrow">→</div>
+      <a class="node" href="#decoding"><b>7 · Decode</b><span>greedy, sampling, beam</span></a>
+    </div>
+    <a class="bridge" href="#bridge" style="text-decoration:none;color:inherit"><b>8 · checkpoint-best-metric-model.pth</b>&nbsp;— strict load: same architecture, <code>max_len = 512</code></a>
+    <div class="map-row p2">
+      <div class="map-label p2">P2</div>
+      <a class="node" href="#webnlg"><b>9 · WebNLG</b><span>triples → prompt</span></a><div class="arrow">→</div>
+      <a class="node" href="#sft"><b>10 · SFT data</b><span>shift + mask prompt</span></a><div class="arrow">→</div>
+      <a class="node" href="#lora"><b>11 · Full / LoRA</b><span>what gets trained</span></a><div class="arrow">→</div>
+      <a class="node" href="#sfttrain"><b>12 · Train &amp; pick</b><span>dev (BLEU+ROUGE-L)/2</span></a><div class="arrow">→</div>
+      <a class="node" href="#submit"><b>13 · Submit</b><span>results.csv → Kaggle</span></a><div class="arrow">→</div>
+      <a class="node" href="#lab"><b>14 · Ablate</b><span>change one knob</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- 1. DATA -->
+<section class="step p1" id="data">
+  <div class="step-head"><span class="step-num">1</span><h2>Token shards &amp; training windows</h2><span class="pill p1">P1</span></div>
+  <p class="lede">The corpus (FineWeb-Edu text) arrives already tokenized with GPT-2 BPE (vocabulary 50,257, EOS id 50256) and stored as raw <code>uint16</code> files. The dataset slices fixed windows out of them; no tokenizing or padding happens during training.</p>
+
+  <h3>One window = T + 1 tokens, shifted by one</h3>
+  <p>For context length <code>T</code>, the dataset reads <code>T+1</code> contiguous ids. Inputs are the first <code>T</code>; targets are the same ids moved one step left, so position <i>t</i> learns to predict token <i>t+1</i>. Shown here with T = 8:</p>
+  <div class="token-row"><div class="row-label">shard</div><div class="tokens" id="shardStrip"></div></div>
+  <div class="token-row"><div class="row-label">x (input)</div><div class="tokens" id="xStrip"></div></div>
+  <div class="token-row"><div class="row-label">y (target)</div><div class="tokens" id="yStrip"></div></div>
+  <div class="controls">
+    <label class="ctl">window index <output id="winOut">0</output><input type="range" id="winIdx" min="0" max="3" value="0"></label>
+    <label class="ctl">stride <output id="strideOut">8</output><input type="range" id="stride" min="2" max="8" value="8"></label>
+  </div>
+  <p class="lede" id="winNote"></p>
+
+  <div class="cols">
+    <div class="box where"><h4>Where in code</h4><ul>
+      <li><code>hw4lib/data/lm_dataset.py</code> → <code>LMDataset</code></li>
+      <li>window count per shard: <code>(n − (T+1)) // stride + 1</code></li>
+      <li><code>bisect_right</code> over cumulative counts finds the shard</li>
+      <li><code>np.memmap</code>: shards are never loaded whole</li>
+      <li><code>window_sampler.py</code>: <code>max_train_windows_per_epoch</code> draws a sampled epoch</li>
+    </ul></div>
+    <div class="box"><h4>Your config</h4><ul>
+      <li><code>context_length: 512</code>, <code>stride: 512</code> (no overlap)</li>
+      <li><code>batch_size: 16</code> → 8,192 target tokens per micro-batch</li>
+      <li>25,600 windows per sampled epoch ≈ 13.1M tokens</li>
+      <li>20 epochs ≈ 262M training tokens</li>
+    </ul></div>
+    <div class="box knobs"><h4>Knobs to try</h4><ul>
+      <li><code>stride</code> &lt; T: overlapping windows, more examples, correlated data</li>
+      <li><code>max_train_windows_per_epoch</code> × <code>epochs</code>: the token budget</li>
+      <li><code>context_length</code>: also fixes P2's <code>max_len</code> (see step 8)</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 2. MODEL -->
+<section class="step p1" id="model">
+  <div class="step-head"><span class="step-num">2</span><h2>Model architecture</h2><span class="pill p1">P1</span></div>
+  <p class="lede">A decoder-only, pre-LayerNorm Transformer. "Pre-LN" means each sub-layer normalizes its input and adds its output back to the residual stream, which keeps deep stacks stable to train. Shapes below are for one training micro-batch (B = 16, T = 512).</p>
+  <div class="arch">
+    <div class="stack">
+      <div class="layer"><span>token ids</span><span class="shape">(16, 512)</span></div>
+      <div class="down">↓</div>
+      <div class="layer emb"><span>Embedding 50,257 × 512</span><span class="shape">(16, 512, 512)</span></div>
+      <div class="down">↓ dropout (no positional add: RoPE lives inside attention)</div>
+      <div class="repeat" data-label="× 8 decoder layers">
+        <div class="sub-layer"><b>LayerNorm</b> → <b>CausalSelfAttention</b><br><span class="lede">8 query heads, 4 KV heads, head_dim 64, RoPE on q &amp; k</span></div>
+        <div class="residual">+ residual (dropout)</div>
+        <div class="sub-layer"><b>LayerNorm</b> → <b>FFN</b> 512 → 2048 → GELU → 512</div>
+        <div class="residual">+ residual (dropout)</div>
+      </div>
+      <div class="down">↓</div>
+      <div class="layer"><span>final LayerNorm</span><span class="shape">(16, 512, 512)</span></div>
+      <div class="down">↓</div>
+      <div class="layer head"><span>Linear 512 → 50,257 (weights tied to embedding)</span><span class="shape">(16, 512, 50257)</span></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Why these pieces</h3>
+      <ul>
+        <li><b>Weight tying</b>: the output projection reuses the 25.7M-parameter embedding matrix, which is over half the model. Untying would add 25.7M and break the 60M cap.</li>
+        <li><b>GQA</b>: pairs of query heads share one key/value head, halving the K/V projections and the KV cache with little quality loss.</li>
+        <li><b>RoPE</b>: positions are encoded by rotating q and k, so attention scores depend on relative distance, and cached keys stay valid as generation moves forward.</li>
+        <li><b>GPT init</b>: weights ~ N(0, 0.02), and residual output projections scaled by 1/√(2·layers), so the residual stream doesn't grow with depth.</li>
+      </ul>
+      <div class="box where"><h4>Where in code</h4><ul>
+        <li><code>model/transformers.py</code> → <code>DecoderOnlyTransformer</code></li>
+        <li><code>model/decoder_layers.py</code> → <code>SelfAttentionDecoderLayer</code></li>
+        <li><code>model/sublayers.py</code> → <code>SelfAttentionLayer</code>, <code>FeedForwardLayer</code></li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. ATTENTION -->
+<section class="step p1" id="attention">
+  <div class="step-head"><span class="step-num">3</span><h2>Attention: GQA, RoPE and the KV cache</h2><span class="pill p1">P1</span></div>
+
+  <h3>Grouped-query attention: who shares what</h3>
+  <p>Queries keep all 8 heads. Keys and values are projected to only 4 heads and repeated so that query head <i>h</i> reads KV head <i>h ÷ 2</i>. The cache stores the compact 4-head version.</p>
+  <div class="controls">
+    <span class="ctl">KV heads</span>
+    <div class="btns" id="gqaBtns">
+      <button class="chip" data-kv="8" type="button">8 (MHA)</button>
+      <button class="chip on" data-kv="4" type="button">4 (yours)</button>
+      <button class="chip" data-kv="2" type="button">2</button>
+      <button class="chip" data-kv="1" type="button">1 (MQA)</button>
+    </div>
+  </div>
+  <svg class="gqa" id="gqaSvg" viewBox="0 0 520 150" role="img" aria-label="Query heads connected to the key/value head they share"></svg>
+  <p class="lede" id="gqaNote"></p>
+
+  <h3>RoPE: rotate pairs of features by position</h3>
+  <p>Each head vector is split into neighbouring pairs (x<sub>2i</sub>, x<sub>2i+1</sub>). Pair <i>i</i> at position <i>t</i> is rotated by the angle t·θ<sub>i</sub>, with θ<sub>i</sub> = 10000<sup>−2i/64</sup>. Low pairs spin fast (local order); high pairs spin slowly (long range). Rotating both q and k makes q·k depend only on the distance between them.</p>
+  <pre><code>x'_2i   = x_2i · cos(tθ_i) − x_2i+1 · sin(tθ_i)
+x'_2i+1 = x_2i · sin(tθ_i) + x_2i+1 · cos(tθ_i)      # start_pos = past_length when cached</code></pre>
+
+  <h3>Causal mask with a KV cache</h3>
+  <p>Rows are new queries, columns are all keys (cached + new). A query at absolute position <code>past + r</code> may see key <i>j</i> only if <i>j</i> ≤ <code>past + r</code>. With no cache this is the usual triangle; while decoding it becomes a full row.</p>
+  <div class="controls">
+    <label class="ctl">cached tokens (past_length) <output id="pastOut">0</output><input type="range" id="past" min="0" max="10" value="0"></label>
+    <label class="ctl">new tokens this call <output id="newOut">6</output><input type="range" id="newT" min="1" max="8" value="6"></label>
+  </div>
+  <div class="legend"><span><i style="background:var(--p1-soft);border-color:var(--p1)"></i>cached key, visible</span><span><i style="background:var(--p2-soft);border-color:var(--p2)"></i>new key, visible</span><span><i style="background:var(--mask)"></i>masked (future)</span></div>
+  <div class="mask-wrap"><div class="mask-grid" id="maskGrid"></div></div>
+  <p class="lede" id="maskNote"></p>
+
+  <div class="cols">
+    <div class="box where"><h4>Where in code</h4><ul>
+      <li><code>model/causal_self_attention.py</code>: projections, <code>_repeat_kv</code>, <code>_apply_masks</code>, float32 softmax</li>
+      <li><code>model/positional_encoding.py</code> → <code>RotaryPositionalEncoding</code></li>
+      <li><code>mytorch/nn/grouped_query_attention.py</code>: the NumPy version with backward</li>
+    </ul></div>
+    <div class="box knobs"><h4>Knobs to try</h4><ul>
+      <li><code>num_kv_heads</code>: 8 / 4 / 2 / 1 (must divide <code>num_heads</code>)</li>
+      <li><code>rope_base</code>: 10,000 vs 50,000 (matters more for long contexts)</li>
+      <li><code>num_heads</code>: 8 vs 16 (head_dim 64 → 32)</li>
+    </ul></div>
+    <div class="box pitfall"><h4>Pitfalls you already fixed</h4><ul>
+      <li>KV repeat must be interleaved (<code>repeat_interleave</code>), not tiled</li>
+      <li>RoPE pairs are neighbours (2i, 2i+1), not split halves</li>
+      <li>Fully masked rows must give zero probabilities, not a uniform row</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 4. PARAMS -->
+<section class="step p1" id="params">
+  <div class="step-head"><span class="step-num">4</span><h2>Parameter budget calculator</h2><span class="pill p1">P1</span><span class="pill p2">P2</span></div>
+  <p class="lede">HW4P2 caps the <b>total</b> parameter count at 60M, counting the frozen base and any LoRA adapters. These formulas reproduce your model's count exactly (48,888,401), so try an architecture here before you train it.</p>
+  <div class="controls">
+    <label class="ctl">layers<input type="number" id="pL" value="8" min="1" max="48"></label>
+    <label class="ctl">d_model<input type="number" id="pD" value="512" min="64" step="64"></label>
+    <label class="ctl">query heads<input type="number" id="pH" value="8" min="1"></label>
+    <label class="ctl">KV heads<input type="number" id="pKV" value="4" min="1"></label>
+    <label class="ctl">d_ff<input type="number" id="pF" value="2048" min="64" step="64"></label>
+    <label class="ctl">context<input type="number" id="pT" value="512" min="16" step="16"></label>
+    <label class="check"><input type="checkbox" id="pTie" checked>weight tying</label>
+  </div>
+  <div class="controls">
+    <label class="ctl">LoRA rank (0 = none)<input type="number" id="pR" value="16" min="0" max="256"></label>
+    <span class="ctl">LoRA targets</span>
+    <label class="check"><input type="checkbox" class="pTgt" value="q" checked>q_proj</label>
+    <label class="check"><input type="checkbox" class="pTgt" value="k" checked>k_proj</label>
+    <label class="check"><input type="checkbox" class="pTgt" value="v" checked>v_proj</label>
+    <label class="check"><input type="checkbox" class="pTgt" value="o" checked>out_proj</label>
+  </div>
+  <div id="paramStats"></div>
+  <div class="meter" aria-hidden="true"><div class="fill" id="mBase"></div><div class="fill lora" id="mLora"></div><div class="cap" style="left:75%"></div></div>
+  <div class="meter-scale"><span>0</span><span>20M</span><span>40M</span><span style="color:#c23b3b">60M cap</span><span>80M</span></div>
+  <div class="table-wrap"><table id="paramTable"></table></div>
+  <div class="cols">
+    <div class="box"><h4>Reading it</h4><ul>
+      <li>The embedding (vocab × d_model) dominates at this size, so depth is the cheapest way to add capacity.</li>
+      <li>Your current LoRA config (rank 16 on q, k, v, out) adds 458,752 trainable parameters.</li>
+      <li>12 layers at d_model 512 already exceeds the cap; 11 layers is the most that fits.</li>
+    </ul></div>
+    <div class="box pitfall"><h4>Cap rules</h4><ul>
+      <li>The count includes frozen weights: LoRA doesn't get the base for free.</li>
+      <li>Buffers (RoPE tables, sinusoidal <code>pe</code>) are not parameters.</li>
+      <li>KV-cache memory per token = 2 × layers × KV heads × head_dim values.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 5. TRAINING -->
+<section class="step p1" id="training">
+  <div class="step-head"><span class="step-num">5</span><h2>Training loop</h2><span class="pill p1">P1</span></div>
+  <p class="lede">One optimizer update = 4 micro-batches = 64 windows = 32,768 target tokens. The loss is <i>summed</i>, and gradients are divided by the cycle's exact token count once, so every update is a true per-token mean (the same logic handles a short final cycle).</p>
+  <div class="flow">
+    <span class="f">micro-batch ×4</span><span class="to">→</span>
+    <span class="f">fp16 autocast forward</span><span class="to">→</span>
+    <span class="f hot">CE, reduction="sum"</span><span class="to">→</span>
+    <span class="f">scaler.scale(loss).backward()</span><span class="to">→</span>
+    <span class="f">unscale_</span><span class="to">→</span>
+    <span class="f hot">grad ÷ cycle_tokens</span><span class="to">→</span>
+    <span class="f">clip to 1.0</span><span class="to">→</span>
+    <span class="f">scaler.step</span><span class="to">→</span>
+    <span class="f">scheduler.step (only if not skipped)</span>
+  </div>
+
+  <h3>Learning-rate schedule</h3>
+  <p>Linear warmup from 1% of the peak, then cosine decay to <code>eta_min</code>. Warmup and <code>T_max</code> are counted in (sampled) epochs and converted to optimizer updates. Drag the controls to see how a change reshapes the schedule.</p>
+  <div class="controls">
+    <label class="ctl">peak lr <output id="lrOut">6e-4</output><input type="range" id="lr" min="1" max="20" value="6"></label>
+    <label class="ctl">epochs <output id="epOut">20</output><input type="range" id="ep" min="2" max="40" value="20"></label>
+    <label class="ctl">warmup epochs <output id="wuOut">1</output><input type="range" id="wu" min="0" max="5" value="1"></label>
+    <label class="ctl">eta_min <output id="etaOut">6e-5</output><input type="range" id="eta" min="0" max="20" value="6"></label>
+  </div>
+  <svg class="chart" id="lrChart" viewBox="0 0 640 220" role="img" aria-label="Learning rate over optimizer updates"></svg>
+  <p class="lede" id="lrNote"></p>
+
+  <div class="cols">
+    <div class="box where"><h4>Where in code</h4><ul>
+      <li><code>trainers/lm_trainer.py</code> → <code>_train_epoch</code>, <code>_validate_epoch</code>, <code>train</code></li>
+      <li><code>utils/create_lr_scheduler.py</code>: warmup + cosine, epochs → steps</li>
+      <li><code>utils/create_optimizer.py</code>: AdamW, betas (0.9, 0.95), weight decay 0.1</li>
+    </ul></div>
+    <div class="box knobs"><h4>Knobs to try</h4><ul>
+      <li><code>optimizer.lr</code>: 3e-4 / 6e-4 / 1e-3</li>
+      <li><code>scheduler.warmup.epochs</code>: 0 / 1 / 2</li>
+      <li><code>gradient_accumulation_steps</code>: tokens per update</li>
+      <li><code>training.max_grad_norm</code>: 0.5 / 1.0 / off</li>
+      <li><code>model.dropout</code>: 0.0 vs 0.1</li>
+    </ul></div>
+    <div class="box pitfall"><h4>Gotchas</h4><ul>
+      <li>Keep <code>cosine.T_max = epochs − warmup.epochs</code>.</li>
+      <li>On Kaggle: restart the kernel after <code>pip install</code>, before importing.</li>
+      <li>T4 has no bf16: fp16 + GradScaler it is.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 6. EVAL -->
+<section class="step p1" id="eval">
+  <div class="step-head"><span class="step-num">6</span><h2>Evaluation: from token loss to character perplexity</h2><span class="pill p1">P1</span></div>
+  <p class="lede">The graded number is character-level perplexity on the test split, which must be ≤ 3.5. It is the token cross-entropy spread over characters: <code>char PPL = exp(CE_token ÷ chars_per_token)</code>. The chars-per-token ratio comes from the shard manifest.</p>
+  <div class="controls">
+    <label class="ctl">token cross-entropy <output id="ceOut">4.20</output><input type="range" id="ce" min="200" max="700" value="420"></label>
+    <label class="ctl">chars per token <output id="cptOut">4.0</output><input type="range" id="cpt" min="30" max="50" value="40"></label>
+  </div>
+  <div id="pplStats"></div>
+  <p class="lede" id="pplNote"></p>
+  <div class="cols">
+    <div class="box"><h4>What each logged metric means</h4><ul>
+      <li><code>ce_loss_token</code>: mean NLL per GPT-2 token (training loss)</li>
+      <li><code>perplexity_token</code> = e<sup>CE</sup>: "choosing among N tokens"</li>
+      <li><code>perplexity_char</code>: <b>the graded one</b>, chosen on val, reported on test</li>
+    </ul></div>
+    <div class="box pitfall"><h4>Rules</h4><ul>
+      <li>Never train on val or test; select the checkpoint on val.</li>
+      <li>Label smoothing raises the measured perplexity: keep it at 0.</li>
+      <li>The evidence cell needs W&amp;B on and a PNG screenshot.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 7. DECODING -->
+<section class="step p1" id="decoding">
+  <div class="step-head"><span class="step-num">7</span><h2>Decoding: turning probabilities into text</h2><span class="pill p1">P1</span><span class="pill p2">used in P2</span></div>
+  <p class="lede">Every strategy fills the KV cache with the whole prompt once, then feeds one new token per step. They differ only in how the next token is chosen. The filter below applies temperature, then top-k, then top-p, exactly as <code>_filter_logits</code> does. Example context: <i>"The cat sat on the"</i>.</p>
+  <div class="controls">
+    <label class="ctl">temperature <output id="tOut">1.00</output><input type="range" id="temp" min="20" max="200" value="100"></label>
+    <label class="ctl">top-k (0 = off) <output id="kOut">0</output><input type="range" id="topk" min="0" max="8" value="0"></label>
+    <label class="ctl">top-p <output id="pOut">1.00</output><input type="range" id="topp" min="5" max="100" value="100"></label>
+  </div>
+  <div class="bars" id="bars"></div>
+  <p class="lede" id="barNote"></p>
+  <div class="table-wrap"><table>
+    <tr><th>Strategy</th><th>How it picks</th><th>Good for</th><th>In your code</th></tr>
+    <tr><td><b>Greedy</b></td><td>argmax every step</td><td>deterministic eval; <b>what P2 scoring uses</b></td><td><code>generate_greedy</code></td></tr>
+    <tr><td><b>Sampling</b></td><td>filter, then draw from the remaining probabilities</td><td>diverse text; seeded for reproducibility</td><td><code>generate_sample</code></td></tr>
+    <tr><td><b>Beam</b></td><td>keep the best <i>k</i> partial sequences by total log-prob</td><td>higher-likelihood outputs; often helps data-to-text</td><td><code>generate_beam</code> (no cache)</td></tr>
+  </table></div>
+</section>
+
+<!-- 8. BRIDGE -->
+<section class="step lab" id="bridge">
+  <div class="step-head"><span class="step-num">8</span><h2>The hand-off: one checkpoint, strict loading</h2><span class="pill warn">critical</span></div>
+  <p class="lede">P2 rebuilds <code>DecoderOnlyTransformer(**config["model"])</code> and calls <code>load_state_dict</code> with strict matching. Every saved tensor must exist with the same shape.</p>
+  <div class="flow">
+    <span class="f">P1 <code>train()</code></span><span class="to">→</span>
+    <span class="f hot">checkpoint-best-metric-model.pth</span><span class="to">→</span>
+    <span class="f">upload as a private Kaggle Dataset</span><span class="to">→</span>
+    <span class="f">P2 <code>base_checkpoint</code></span><span class="to">→</span>
+    <span class="f">load_base_weights (strict)</span>
+  </div>
+  <div class="cols">
+    <div class="box"><h4>Must match exactly</h4><ul>
+      <li>num_layers 8, d_model 512, num_heads 8, num_kv_heads 4, d_ff 2048</li>
+      <li>weight_tying true, use_rope true, num_classes 50257</li>
+      <li><b>max_len 512</b>: the sinusoidal <code>pe</code> buffer of shape (1, max_len, 512) is saved</li>
+    </ul></div>
+    <div class="box"><h4>Free to change in P2</h4><ul>
+      <li><code>dropout</code> (not a parameter)</li>
+      <li>optimizer, scheduler, epochs, batch size</li>
+      <li>LoRA rank, alpha, targets (added after loading)</li>
+    </ul></div>
+    <div class="box pitfall"><h4>Why context length matters twice</h4><ul>
+      <li>SFT refuses any example longer than <code>max_len</code>.</li>
+      <li>The longest WebNLG pair is <b>282 tokens</b>.</li>
+      <li>So pretraining at context 256 would make P2 fail; 512 is safe.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 9. WEBNLG -->
+<section class="step p2" id="webnlg">
+  <div class="step-head"><span class="step-num">9</span><h2>WebNLG: from triples to a prompt</h2><span class="pill p2">P2</span></div>
+  <p class="lede">Each input is a set of 1–7 RDF triples <code>subject | relation | object</code> with one or more human-written references. The same fixed template is used for training and inference, so the model learns that a description follows <code>Description:</code>.</p>
+  <div class="cols">
+    <div class="box"><h4>Record</h4>
+<pre><code>{"triples": [
+   "Alan_Bean | occupation | Test_pilot",
+   "Alan_Bean | birthPlace | Wheeler,_Texas"],
+ "references": [
+   "Alan Bean, born in Wheeler, Texas, was a test pilot.",
+   "Test pilot Alan Bean was born in Wheeler, Texas."]}</code></pre></div>
+    <div class="box"><h4>Prompt (format_webnlg_prompt)</h4>
+<pre><code>Write an English description of the following RDF triples.
+Triples:
+Alan_Bean | occupation | Test_pilot
+Alan_Bean | birthPlace | Wheeler,_Texas
+Description:</code></pre></div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Split</th><th class="num">Inputs</th><th class="num">Pairs</th><th class="num">Prompt tokens p50 / p99 / max</th><th class="num">Reference tokens p50 / max</th><th class="num">Longest pair</th></tr>
+    <tr><td>train</td><td class="num">13,110</td><td class="num">35,353</td><td class="num">63 / 146 / 202</td><td class="num">26 / 103</td><td class="num">282</td></tr>
+    <tr><td>dev</td><td class="num">1,665</td><td class="num">4,464</td><td class="num">63 / 146 / 187</td><td class="num">26 / 102</td><td class="num">281</td></tr>
+  </table></div>
+  <p class="lede">13 training graphs that also appear in dev are removed during preparation. The official WebNLG test references are prohibited; Kaggle's <code>test.csv</code> has inputs only.</p>
+</section>
+
+<!-- 10. SFT -->
+<section class="step p2" id="sft">
+  <div class="step-head"><span class="step-num">10</span><h2>SFT examples: shift once, learn only the answer</h2><span class="pill p2">P2</span></div>
+  <p class="lede">Prompt, reference and EOS are joined into one causal sequence and shifted by one, exactly like P1. The difference: targets that are prompt tokens get label <code>-100</code>, so the loss covers only the description and the final EOS. Training on EOS is what teaches the model to stop.</p>
+  <div class="legend">
+    <span><i style="background:var(--p1-soft)"></i>prompt token</span>
+    <span><i style="background:var(--p2-soft)"></i>response token</span>
+    <span><i style="background:var(--accent-soft)"></i>EOS</span>
+    <span><i style="background:var(--mask)"></i>label −100 (no loss)</span>
+    <span><i style="background:transparent;border-style:dashed"></i>padding</span>
+  </div>
+  <div class="controls"><span class="ctl">example</span>
+    <div class="btns" id="sftBtns">
+      <button class="chip on" data-ex="0" type="button">longer reference</button>
+      <button class="chip" data-ex="1" type="button">shorter reference (padded)</button>
+    </div>
+  </div>
+  <div class="token-row"><div class="row-label">input_ids</div><div class="tokens" id="sftIn"></div></div>
+  <div class="token-row"><div class="row-label">labels</div><div class="tokens" id="sftLab"></div></div>
+  <p class="lede" id="sftNote"></p>
+  <div class="cols">
+    <div class="box where"><h4>Where in code</h4><ul>
+      <li><code>data/sft_dataset.py</code> → <code>_make_example</code>, <code>collate_fn</code></li>
+      <li>training expands every reference (35,353 pairs); dev CE uses the first</li>
+      <li>batches are right-padded: inputs with EOS, labels with −100</li>
+    </ul></div>
+    <div class="box"><h4>Why right padding is safe</h4><ul>
+      <li>Causal attention means real positions never look right, at padding.</li>
+      <li>Padded labels are −100, so they add no loss.</li>
+      <li>The test <code>test_right_padding_invariance</code> checks exactly this.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 11. LORA -->
+<section class="step p2" id="lora">
+  <div class="step-head"><span class="step-num">11</span><h2>Full fine-tuning vs LoRA</h2><span class="pill p2">P2</span></div>
+  <p class="lede">Both runs start from the same P1 checkpoint. Full fine-tuning updates all 48.9M weights. LoRA freezes them and learns a low-rank correction for selected projections: <code>y = W₀x + (α/r)·B·A·dropout(x)</code>.</p>
+  <div class="lora-diag">
+    <div class="mat frozen"><b>W₀</b> (frozen)<br><span class="lede">out × in, e.g. 256 × 512 for v_proj</span></div>
+    <div style="font-size:1.4rem;text-align:center">+</div>
+    <div class="lora-branch">
+      <div class="mat train"><b>B</b><br>out × r<br><span class="lede">starts at 0</span></div>
+      <span>·</span>
+      <div class="mat train"><b>A</b><br>r × in<br><span class="lede">Kaiming init</span></div>
+      <span class="lede">× α/r</span>
+    </div>
+  </div>
+  <p>Because B starts at zero, B·A = 0 and the model's first outputs are exactly P1's. Adapter shapes come from each wrapped layer, so GQA's smaller k/v projections (512 → 256) get correctly sized adapters.</p>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Full fine-tuning</th><th>LoRA (your config)</th></tr>
+    <tr><td>Trainable parameters</td><td>48,888,401 (100%)</td><td>458,752 (0.9%): rank 16 on q, k, v, out</td></tr>
+    <tr><td>Total parameters (cap counts this)</td><td>48.89M</td><td>49.35M</td></tr>
+    <tr><td>Learning rate</td><td>1e-4</td><td>1e-3 (via <code>optimizer_overrides.lora</code>)</td></tr>
+    <tr><td>What it can change</td><td>everything, including embeddings and FFNs</td><td>only attention projections</td></tr>
+    <tr><td>Risk</td><td>forgetting P1 knowledge, overfitting</td><td>under-fitting if rank or targets are too small</td></tr>
+    <tr><td>Saved artifact</td><td><code>checkpoints/best.pth</code> (full model)</td><td><code>adapter.pth</code> (A, B only) + P1 checkpoint path</td></tr>
+  </table></div>
+  <div class="cols">
+    <div class="box where"><h4>Where in code</h4><ul>
+      <li><code>model/lora.py</code> → <code>LoRALinear</code>, <code>inject_lora</code>, <code>save_adapter</code>, <code>load_adapter</code></li>
+      <li>notebook <code>make_trainer(mode)</code>: load P1 → (inject LoRA) → AdamW on trainable params</li>
+    </ul></div>
+    <div class="box knobs"><h4>Knobs to try</h4><ul>
+      <li><code>lora.rank</code> 4 / 8 / 16 / 32, with <code>alpha = 2 × rank</code></li>
+      <li><code>lora.targets</code>: [q, v] vs [q, k, v, out]</li>
+      <li><code>optimizer_overrides.lora.lr</code>: 5e-4 / 1e-3 / 2e-3</li>
+      <li><code>lora.dropout</code>: 0.0 / 0.05 / 0.1</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 12. SFT TRAIN -->
+<section class="step p2" id="sfttrain">
+  <div class="step-head"><span class="step-num">12</span><h2>SFT training and checkpoint selection</h2><span class="pill p2">P2</span></div>
+  <p class="lede">Each epoch trains on the response tokens, then scores the model the way Kaggle will: generate greedily for all 1,665 dev inputs and compute BLEU and ROUGE-L. The checkpoint is chosen on that generated score, not on cross-entropy.</p>
+  <div class="flow">
+    <span class="f">train epoch (~1,105 updates)</span><span class="to">→</span>
+    <span class="f">dev response CE</span><span class="to">→</span>
+    <span class="f hot">greedy generate ×1,665</span><span class="to">→</span>
+    <span class="f">BLEU, ROUGE-L</span><span class="to">→</span>
+    <span class="f hot">kaggle_score = (BLEU + ROUGE-L) / 2</span><span class="to">→</span>
+    <span class="f">best.pth if improved; last.pth always</span>
+  </div>
+  <div class="cols">
+    <div class="box"><h4>Your config</h4><ul>
+      <li>8 epochs, cosine to 1e-5</li>
+      <li>batch 16 × accumulation 2 = 32 pairs per update</li>
+      <li>gradient clip 1.0, fp16 AMP</li>
+      <li><code>max_new_tokens: 128</code> (longest reference is 103)</li>
+    </ul></div>
+    <div class="box"><h4>Time on a T4 (rough)</h4><ul>
+      <li>training ≈ 3 min per epoch (3.4M tokens)</li>
+      <li>dev generation ≈ 8–10 min per epoch: it dominates</li>
+      <li>≈ 1.5 h per run, ≈ 3.5 h for base + full + LoRA</li>
+    </ul></div>
+    <div class="box pitfall"><h4>Reading the curves</h4><ul>
+      <li>Response CE can keep falling while BLEU/ROUGE-L stall: trust the generated score.</li>
+      <li>Read the dev predictions (cell 58) for omitted or invented facts.</li>
+      <li>Resume a dead session with the run's <code>resume: true</code>.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 13. SUBMIT -->
+<section class="step p2" id="submit">
+  <div class="step-head"><span class="step-num">13</span><h2>Submission</h2><span class="pill p2">P2</span></div>
+  <div class="flow">
+    <span class="f">compare base / full / LoRA (cell 57)</span><span class="to">→</span>
+    <span class="f hot">set <code>submission.model</code></span><span class="to">→</span>
+    <span class="f">load_selected_model</span><span class="to">→</span>
+    <span class="f">greedy on test.csv</span><span class="to">→</span>
+    <span class="f">results.csv (id, prediction)</span><span class="to">→</span>
+    <span class="f">Kaggle</span><span class="to">→</span>
+    <span class="f">Gradescope zip</span>
+  </div>
+  <div class="cols">
+    <div class="box"><h4>Grade</h4><ul>
+      <li>85% Kaggle: mean of BLEU and ROUGE-L against Piazza cutoffs</li>
+      <li>15% implementation: every test must pass on Gradescope</li>
+      <li>Kaggle Dec 4, Gradescope Dec 6 (slack Kaggle Dec 11, no bonus)</li>
+    </ul></div>
+    <div class="box pitfall"><h4>Integrity</h4><ul>
+      <li>Predictions must come from your submitted model and pipeline.</li>
+      <li>Select on dev, not on the public leaderboard.</li>
+      <li>No WebNLG test references, in any form.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 14. LAB -->
+<section class="step lab" id="lab">
+  <div class="step-head"><span class="step-num">14</span><h2>Ablation lab</h2></div>
+  <p class="lede">An ablation changes one thing and measures the effect. The table lists experiments that fit this codebase: the config key to change, what you expect, what it costs, and what to watch.</p>
+  <div class="cols">
+    <div class="box"><h4>1 · Change one thing</h4><p>Copy your baseline config, change a single key, keep the seed (11785) and the token or example budget identical. Two changes at once tell you nothing about either.</p></div>
+    <div class="box"><h4>2 · Use a cheap proxy first</h4><p>P1: <code>mini_train</code> or a small <code>max_train_windows_per_epoch</code>. P2: <code>max_examples_per_epoch</code> and <code>dev_limit</code> (label subset scores). Run only the winners at full size.</p></div>
+    <div class="box"><h4>3 · Name and log it</h4><p>Encode the change in the run name, e.g. <code>hw4p1-L8-kv2</code> or <code>webnlg-lora-r32</code>. Every run goes to W&amp;B, so curves line up in one project.</p></div>
+    <div class="box"><h4>4 · Judge on the right metric</h4><p>P1: val <code>perplexity_char</code>. P2: dev <code>kaggle_score</code>. Never the test split, and never the Kaggle leaderboard for selection.</p></div>
+  </div>
+  <div class="controls">
+    <div class="btns" id="labFilter">
+      <button class="chip on" data-f="all" type="button">All</button>
+      <button class="chip" data-f="p1" type="button">P1 pretraining</button>
+      <button class="chip" data-f="p2" type="button">P2 fine-tuning</button>
+      <button class="chip" data-f="cheap" type="button">Cheap to run</button>
+    </div>
+  </div>
+  <div class="table-wrap"><table id="labTable">
+    <thead><tr><th>Experiment</th><th>Change</th><th>Expectation</th><th>Cost</th><th>Watch</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <div class="callout warn"><b>Before you ablate in P1:</b> anything that changes the architecture or <code>context_length</code> produces a checkpoint P2 must match. Pick one P1 checkpoint as "the" base for P2, and keep the others as experiments.</div>
+</section>
+
+<footer>Built for the HW4P1 → HW4P2 project in this repository. Numbers reflect the configs in <code>HW4P1_Student_Notebook.ipynb</code> (cell 84) and <code>HW4P2_Student_Notebook.ipynb</code> (cell 37) at the time of writing.</footer>
+</main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => n.toLocaleString("en-US");
+  const fmtM = (n) => (n / 1e6).toFixed(2) + "M";
+
+  /* Theme toggle */
+  const root = document.documentElement;
+  try { const saved = localStorage.getItem("hw4-theme"); if (saved) root.setAttribute("data-theme", saved); } catch (e) {}
+  $("themeToggle").addEventListener("click", () => {
+    const dark = root.getAttribute("data-theme") === "dark" ||
+      (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+    const next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("hw4-theme", next); } catch (e) {}
+  });
+
+  /* TOC highlighting */
+  const links = [...document.querySelectorAll("nav.toc a")];
+  const sections = links.map((a) => document.querySelector(a.getAttribute("href")));
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) {
+        links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+      }
+    });
+  }, { rootMargin: "-30% 0px -60% 0px" });
+  sections.forEach((s) => s && io.observe(s));
+
+  /* 1. Windows */
+  const shardIds = [464, 3797, 3332, 319, 262, 2603, 13, 50256, 383, 3290, 373, 1588, 290, 262, 2068, 7586, 3290, 3830, 13, 50256, 632, 345, 1110, 11, 1028, 340];
+  function renderWindows() {
+    const T = 8, stride = +$("stride").value;
+    const maxWin = Math.floor((shardIds.length - (T + 1)) / stride);
+    const winEl = $("winIdx");
+    winEl.max = maxWin;
+    if (+winEl.value > maxWin) winEl.value = maxWin;
+    const w = +winEl.value, start = w * stride;
+    $("winOut").textContent = w; $("strideOut").textContent = stride;
+    $("shardStrip").innerHTML = shardIds.map((t, i) => {
+      const inX = i >= start && i < start + T, inY = i > start && i <= start + T;
+      const cls = inX && inY ? "x" : inX ? "x" : inY ? "y" : "";
+      return `<div class="tok ${cls}">${t}<small>${i}</small></div>`;
+    }).join("");
+    $("xStrip").innerHTML = shardIds.slice(start, start + T).map((t) => `<div class="tok x">${t}</div>`).join("");
+    $("yStrip").innerHTML = shardIds.slice(start + 1, start + T + 1).map((t) => `<div class="tok y">${t}</div>`).join("");
+    $("winNote").textContent = `This toy shard (${shardIds.length} tokens) holds ${maxWin + 1} windows at stride ${stride}. ` +
+      (stride < T ? `Windows overlap by ${T - stride} tokens, so the same text is seen more than once per epoch.` : "Windows don't overlap: each token is a target once per full pass.") +
+      " 50256 is EOS: a document boundary inside a window is fine.";
+  }
+  $("stride").addEventListener("input", renderWindows);
+  $("winIdx").addEventListener("input", renderWindows);
+  renderWindows();
+
+  /* 3. GQA diagram */
+  function renderGQA(kv) {
+    const H = 8, G = H / kv, svg = $("gqaSvg");
+    const qx = (h) => 30 + h * 60, kvx = (k) => 30 + (k * G + (G - 1) / 2) * 60;
+    let s = "";
+    for (let h = 0; h < H; h++) s += `<line x1="${qx(h) + 20}" y1="42" x2="${kvx(Math.floor(h / G)) + 20}" y2="104"/>`;
+    for (let h = 0; h < H; h++) s += `<rect class="q" x="${qx(h)}" y="14" width="40" height="28" rx="6"/><text x="${qx(h) + 20}" y="32" text-anchor="middle">q${h}</text>`;
+    for (let k = 0; k < kv; k++) s += `<rect class="kv" x="${kvx(k)}" y="104" width="40" height="28" rx="6"/><text x="${kvx(k) + 20}" y="122" text-anchor="middle">kv${k}</text>`;
+    svg.innerHTML = s;
+    const kvParams = 2 * 512 * kv * 64;
+    $("gqaNote").textContent = `${kv} KV head${kv > 1 ? "s" : ""}: each serves ${G} query head${G > 1 ? "s" : ""}. ` +
+      `k_proj + v_proj = ${fmt(kvParams)} parameters per layer, and the KV cache holds ${fmt(2 * 8 * kv * 64)} values per token across 8 layers` +
+      (kv === 4 ? " (your config)." : ".");
+    document.querySelectorAll("#gqaBtns .chip").forEach((b) => b.classList.toggle("on", +b.dataset.kv === kv));
+  }
+  document.querySelectorAll("#gqaBtns .chip").forEach((b) => b.addEventListener("click", () => renderGQA(+b.dataset.kv)));
+  renderGQA(4);
+
+  /* 3. Mask grid */
+  function renderMask() {
+    const past = +$("past").value, T = +$("newT").value, S = past + T;
+    $("pastOut").textContent = past; $("newOut").textContent = T;
+    const g = $("maskGrid");
+    g.style.gridTemplateColumns = `repeat(${S + 1}, 24px)`;
+    let h = `<div class="lab"></div>`;
+    for (let j = 0; j < S; j++) h += `<div class="lab">k${j}</div>`;
+    for (let r = 0; r < T; r++) {
+      const qpos = past + r;
+      h += `<div class="lab">q${qpos}</div>`;
+      for (let j = 0; j < S; j++) {
+        const cls = j > qpos ? "no" : j < past ? "cached" : "ok";
+        h += `<div class="c ${cls}"></div>`;
+      }
+    }
+    g.innerHTML = h;
+    $("maskNote").textContent = past === 0
+      ? `No cache: a ${T}×${T} lower triangle. This is a training step or the prompt prefill.`
+      : `Mask is ${T}×${S}: query rows start at absolute position ${past}. ` +
+        (T === 1 ? "With one new token (normal decoding) nothing is masked: the newest token may see every earlier one." : "Cached keys are always visible; new keys follow the triangle.");
+  }
+  $("past").addEventListener("input", renderMask);
+  $("newT").addEventListener("input", renderMask);
+  renderMask();
+
+  /* 4. Parameter calculator */
+  const V = 50257;
+  function renderParams() {
+    const L = +$("pL").value, d = +$("pD").value, H = +$("pH").value, kv = +$("pKV").value, F = +$("pF").value;
+    const T = +$("pT").value, tie = $("pTie").checked, r = +$("pR").value;
+    const errs = [];
+    if (d % H) errs.push("d_model must be divisible by query heads");
+    if (H % kv) errs.push("query heads must be divisible by KV heads");
+    if ((d / H) % 2) errs.push("head_dim must be even for RoPE");
+    const hd = d / H, kvDim = kv * hd;
+    const emb = V * d;
+    const attn = d * d + d * kvDim + d * kvDim + d * d;
+    const lns = 4 * d;
+    const ffn = d * F + F + F * d + d;
+    const perLayer = attn + lns + ffn;
+    const head = (tie ? 0 : V * d) + V;
+    const finalLN = 2 * d;
+    const base = emb + L * perLayer + finalLN + head;
+    const tg = [...document.querySelectorAll(".pTgt")].filter((c) => c.checked).map((c) => c.value);
+    const loraShapes = { q: [d, d], k: [d, kvDim], v: [d, kvDim], o: [d, d] };
+    const lora = r > 0 ? L * tg.reduce((s, t) => s + r * (loraShapes[t][0] + loraShapes[t][1]), 0) : 0;
+    const total = base + lora;
+    const kvBytes = 2 * L * kvDim * 2;
+    const ok = total < 60e6 && !errs.length;
+    $("paramStats").innerHTML =
+      `<span class="stat ${ok ? "good" : "bad"}"><b>${fmt(total)}</b>total with LoRA</span>` +
+      `<span class="stat"><b>${fmt(base)}</b>base model</span>` +
+      `<span class="stat"><b>${fmt(lora)}</b>LoRA trainable</span>` +
+      `<span class="stat"><b>${(kvBytes / 1024).toFixed(1)} KB</b>fp16 KV cache per token</span>` +
+      `<span class="stat"><b>${(kvBytes * T / 1048576).toFixed(1)} MB</b>KV cache at full context</span>` +
+      (errs.length ? `<p class="lede" style="color:#c23b3b">${errs.join("; ")}</p>` : "");
+    $("mBase").style.width = Math.min(100, base / 80e6 * 100) + "%";
+    const lw = Math.min(100, total / 80e6 * 100) - Math.min(100, base / 80e6 * 100);
+    $("mLora").style.left = Math.min(100, base / 80e6 * 100) + "%";
+    $("mLora").style.width = Math.max(lw, lora ? 0.6 : 0) + "%";
+    $("paramTable").innerHTML =
+      `<tr><th>Part</th><th class="num">Parameters</th><th class="num">Share</th></tr>` +
+      [["Token embedding (vocab × d_model)", emb],
+       [`Attention q/k/v/out × ${L}`, L * attn],
+       [`FFN × ${L}`, L * ffn],
+       [`LayerNorms (${2 * L + 1})`, L * lns + finalLN],
+       [tie ? "Output head (bias only, weight tied)" : "Output head (untied weight + bias)", head],
+       ["LoRA adapters", lora]]
+        .map(([n, v]) => `<tr><td>${n}</td><td class="num">${fmt(v)}</td><td class="num">${(v / total * 100).toFixed(1)}%</td></tr>`).join("");
+  }
+  document.querySelectorAll("#params input").forEach((el) => el.addEventListener("input", renderParams));
+  renderParams();
+
+  /* 5. LR schedule */
+  function renderLR() {
+    const lr = +$("lr").value * 1e-4, epochs = +$("ep").value, wu = Math.min(+$("wu").value, epochs - 1);
+    const eta = +$("eta").value * 1e-5, steps = 400;
+    $("lrOut").textContent = lr.toExponential(0).replace("e-", "e-"); $("epOut").textContent = epochs;
+    $("wuOut").textContent = wu; $("etaOut").textContent = eta === 0 ? "0" : eta.toExponential(0);
+    const total = epochs * steps, wSteps = wu * steps, tMax = Math.max(1, (epochs - wu) * steps);
+    const W = 640, Hh = 220, pl = 52, pr = 12, pt = 14, pb = 32;
+    const maxLr = 2e-3;
+    const x = (s) => pl + (s / total) * (W - pl - pr), y = (v) => pt + (1 - v / maxLr) * (Hh - pt - pb);
+    let pts = [];
+    for (let s = 0; s <= total; s += Math.max(1, Math.floor(total / 300))) {
+      let v;
+      if (s < wSteps) v = lr * (0.01 + 0.99 * s / wSteps);
+      else { const c = Math.min(s - wSteps, tMax); v = eta + (lr - eta) * (1 + Math.cos(Math.PI * c / tMax)) / 2; }
+      pts.push(`${x(s).toFixed(1)},${y(v).toFixed(1)}`);
+    }
+    let g = "";
+    [0, 5e-4, 1e-3, 1.5e-3, 2e-3].forEach((v) => { g += `<line class="grid" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${v === 0 ? "0" : v.toExponential(1)}</text>`; });
+    for (let e = 0; e <= epochs; e += Math.max(1, Math.ceil(epochs / 10))) g += `<text x="${x(e * steps)}" y="${Hh - 10}" text-anchor="middle">${e}</text>`;
+    const warm = wSteps ? `<rect class="warm" x="${x(0)}" y="${pt}" width="${x(wSteps) - x(0)}" height="${Hh - pt - pb}"/>` : "";
+    $("lrChart").innerHTML = warm + g + `<line class="axis" x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}"/>` +
+      `<polyline class="line" points="${pts.join(" ")}"/><text x="${(W + pl) / 2}" y="${Hh}" text-anchor="middle">epoch (400 optimizer updates each)</text>`;
+    $("lrNote").textContent = `${fmt(total)} updates in total. Set scheduler.cosine.T_max: ${epochs - wu} and warmup.epochs: ${wu}. ` +
+      (wu === 0 ? "No warmup: a high peak lr can spike the loss in the first few hundred updates." : `The shaded band is warmup (${fmt(wSteps)} updates).`);
+  }
+  ["lr", "ep", "wu", "eta"].forEach((id) => $(id).addEventListener("input", renderLR));
+  renderLR();
+
+  /* 6. Perplexity */
+  function renderPPL() {
+    const ce = +$("ce").value / 100, cpt = +$("cpt").value / 10;
+    $("ceOut").textContent = ce.toFixed(2); $("cptOut").textContent = cpt.toFixed(1);
+    const charCE = ce / cpt, charPPL = Math.exp(charCE), tokPPL = Math.exp(ce), need = Math.log(3.5) * cpt;
+    const pass = charPPL <= 3.5;
+    $("pplStats").innerHTML =
+      `<span class="stat"><b>${tokPPL.toFixed(1)}</b>token perplexity</span>` +
+      `<span class="stat"><b>${charCE.toFixed(3)}</b>char cross-entropy</span>` +
+      `<span class="stat ${pass ? "good" : "bad"}"><b>${charPPL.toFixed(3)}</b>char perplexity ${pass ? "✓ ≤ 3.5" : "✗ > 3.5"}</span>` +
+      `<span class="stat"><b>${need.toFixed(2)}</b>max token CE to pass</span>`;
+    $("pplNote").textContent = `At ${cpt.toFixed(1)} characters per token, any token cross-entropy below ${need.toFixed(2)} passes (ln 3.5 × ${cpt.toFixed(1)}). ` +
+      "Read the real ratio from the manifest: more characters per token makes the bar easier.";
+  }
+  ["ce", "cpt"].forEach((id) => $(id).addEventListener("input", renderPPL));
+  renderPPL();
+
+  /* 7. Sampling filter (temperature -> top-k -> top-p) */
+  const words = [" mat", " floor", " couch", " bed", " roof", " table", " dog", " moon"];
+  const logits = [4.0, 3.2, 2.9, 2.5, 1.6, 1.4, 0.3, -0.5];
+  function softmax(a) { const m = Math.max(...a.filter(Number.isFinite)); const e = a.map((v) => Number.isFinite(v) ? Math.exp(v - m) : 0); const s = e.reduce((p, c) => p + c, 0); return e.map((v) => v / s); }
+  function renderBars() {
+    const t = +$("temp").value / 100, k = +$("topk").value, p = +$("topp").value / 100;
+    $("tOut").textContent = t.toFixed(2); $("kOut").textContent = k; $("pOut").textContent = p.toFixed(2);
+    let l = logits.map((v) => v / t);
+    const keep = l.map(() => true);
+    if (k > 0) { const kth = [...l].sort((a, b) => b - a)[Math.min(k, l.length) - 1]; l.forEach((v, i) => { if (v < kth) keep[i] = false; }); }
+    if (p < 1) {
+      const order = l.map((v, i) => i).filter((i) => keep[i]).sort((a, b) => l[b] - l[a]);
+      const probs = softmax(order.map((i) => l[i]));
+      let cum = 0;
+      order.forEach((i, rank) => { if (rank > 0 && cum >= p) keep[i] = false; cum += probs[rank]; });
+    }
+    const filtered = softmax(l.map((v, i) => keep[i] ? v : -Infinity));
+    $("bars").innerHTML = words.map((w, i) =>
+      `<div class="bar-row ${keep[i] ? "" : "cut"}"><span class="mono">${w.replace(" ", "␣")}</span><div class="bar-track"><div class="bar-fill" style="width:${(filtered[i] * 100).toFixed(1)}%"></div></div><span class="v">${keep[i] ? (filtered[i] * 100).toFixed(1) + "%" : "cut"}</span></div>`).join("");
+    const n = keep.filter(Boolean).length;
+    $("barNote").textContent = `${n} of ${words.length} tokens can be sampled. ` +
+      (t < 1 ? "Temperature below 1 sharpens the distribution towards greedy. " : t > 1 ? "Temperature above 1 flattens it: more variety, more mistakes. " : "") +
+      (n === 1 ? "Only one token survives, so this behaves like greedy decoding." : "Greedy would always pick ␣mat.");
+  }
+  ["temp", "topk", "topp"].forEach((id) => $(id).addEventListener("input", renderBars));
+  renderBars();
+
+  /* 10. SFT masking */
+  const promptToks = ["Write", "…", "Triples", ":", "Alan_Bean", "|", "occ…", "Description", ":"];
+  const refs = [["Alan", " Bean", ",", " born", " in", " Wheeler", ",", " was", " a", " test", " pilot", "."],
+                ["Alan", " Bean", " was", " a", " test", " pilot", "."]];
+  function renderSFT(ex) {
+    const maxLen = promptToks.length + refs[0].length + 1 - 1;
+    const seq = [...promptToks.map((t) => ({ t, k: "prompt" })), ...refs[ex].map((t) => ({ t, k: "resp" })), { t: "EOS", k: "eos" }];
+    const inputs = seq.slice(0, -1), targets = seq.slice(1);
+    const P = promptToks.length;
+    const pad = maxLen - inputs.length;
+    let inH = inputs.map((s) => `<div class="tok ${s.k}">${s.t.replace(" ", "␣")}</div>`).join("");
+    let labH = targets.map((s, i) => i < P - 1 ? `<div class="tok masked">−100</div>` : `<div class="tok ${s.k}">${s.t.replace(" ", "␣")}</div>`).join("");
+    for (let i = 0; i < pad; i++) { inH += `<div class="tok pad">EOS<small>pad</small></div>`; labH += `<div class="tok masked">−100<small>pad</small></div>`; }
+    $("sftIn").innerHTML = inH; $("sftLab").innerHTML = labH;
+    const sup = targets.length - (P - 1);
+    $("sftNote").textContent = `${P - 1} prompt targets are masked; ${sup} targets are supervised (${sup - 1} description tokens + EOS). ` +
+      (pad ? `This example is ${pad} tokens shorter than the longest in its batch, so it is right-padded: EOS inputs, −100 labels. The real EOS target keeps its label.` : "This is the longest example in the batch, so it needs no padding.") +
+      " The first supervised position reads the ':' of 'Description:'.";
+    document.querySelectorAll("#sftBtns .chip").forEach((b) => b.classList.toggle("on", +b.dataset.ex === ex));
+  }
+  document.querySelectorAll("#sftBtns .chip").forEach((b) => b.addEventListener("click", () => renderSFT(+b.dataset.ex)));
+  renderSFT(0);
+
+  /* 14. Ablation table */
+  const lab = [
+    ["p1", false, "Depth", "<code>model.num_layers</code>: 8 → 10 / 11", "Lower val PPL; 11 layers = 57.6M, the most that fits", "+25–35% time", "val perplexity_char", "12 layers exceeds 60M"],
+    ["p1", true, "KV heads (GQA → MHA/MQA)", "<code>model.num_kv_heads</code>: 4 → 8 / 2 / 1", "Fewer KV heads: smaller cache, slightly higher PPL", "about the same", "val PPL, params, decode speed", "must divide num_heads"],
+    ["p1", false, "Context length", "<code>data.context_length</code>: 512 → 256", "Faster; less context, so higher PPL", "−30–40% time", "val PPL", "256 &lt; 282: P2 would reject WebNLG pairs"],
+    ["p1", true, "Peak learning rate", "<code>optimizer.lr</code>: 3e-4 / 6e-4 / 1e-3", "A U-shaped curve: too low is slow, too high is unstable", "one run each", "train loss early, val PPL", "watch for loss spikes"],
+    ["p1", true, "Warmup", "<code>scheduler.warmup.epochs</code>: 0 / 1 / 2", "Warmup prevents early divergence at high lr", "cheap", "loss in the first 1k updates", "update cosine.T_max too"],
+    ["p1", true, "Dropout", "<code>model.dropout</code>: 0.1 → 0.0", "Under one pass of the data, dropout mostly slows learning", "same", "train vs val gap", ""],
+    ["p1", false, "Token budget", "<code>max_train_windows_per_epoch</code> × <code>epochs</code>", "Loss falls roughly log-linearly with tokens", "linear in tokens", "val PPL vs tokens seen", "rescale T_max with epochs"],
+    ["p1", true, "Tokens per update", "<code>gradient_accumulation_steps</code>: 2 / 4 / 8", "Bigger batches: smoother but fewer updates", "same tokens", "val PPL at equal tokens", "retune lr with batch size"],
+    ["p1", true, "Gradient clipping", "<code>training.max_grad_norm</code>: off / 0.5 / 1.0", "Clipping guards against fp16 spikes", "cheap", "loss spikes, skipped steps", ""],
+    ["p1", true, "Label smoothing (sanity check)", "<code>training.label_smoothing</code>: 0 → 0.1", "Measured PPL gets worse: it teaches the metric's sensitivity", "cheap", "val PPL", "don't submit with it"],
+    ["p1", true, "RoPE base", "<code>model.rope_base</code>: 10,000 → 50,000", "Little change at context 512", "cheap", "val PPL", "changes P2 config too"],
+    ["p2", false, "Full vs LoRA", "run both runs from the same P1 checkpoint", "Full usually wins on score; LoRA trains 1% of weights", "≈1.5 h each", "dev kaggle_score, trainable params", "LoRA must start from P1, not the full-FT model"],
+    ["p2", true, "LoRA rank", "<code>lora.rank</code>: 4 / 8 / 16 / 32, <code>alpha = 2×rank</code>", "More rank, more capacity, with diminishing returns", "cheap", "dev kaggle_score", "keep alpha/rank fixed"],
+    ["p2", true, "LoRA targets", "<code>lora.targets</code>: [q,v] vs [q,k,v,out]", "More targets usually help data-to-text", "cheap", "dev kaggle_score", ""],
+    ["p2", true, "LoRA learning rate", "<code>optimizer_overrides.lora.lr</code>: 5e-4 / 1e-3 / 2e-3", "LoRA needs ~10× the full-FT lr", "cheap", "dev response CE early", ""],
+    ["p2", true, "Full-FT learning rate", "<code>optimizer.lr</code>: 5e-5 / 1e-4 / 2e-4", "Too high forgets P1 and overfits", "≈1.5 h each", "dev kaggle_score over epochs", ""],
+    ["p2", false, "Epochs", "<code>training.epochs</code> 4 / 8 / 12 (+ <code>cosine.T_max</code>)", "Score peaks, then overfits; best.pth keeps the peak", "linear", "dev kaggle_score per epoch", ""],
+    ["p2", true, "Dropout during SFT", "<code>model.dropout</code>: 0.0 / 0.1 / 0.2", "More dropout fights overfitting on 35k pairs", "same", "train CE vs dev score", "safe: not a saved weight"],
+    ["p2", true, "Generation budget", "<code>generation.max_new_tokens</code>: 128 → 110", "Faster eval; the longest reference is 103 tokens", "saves time", "same scores, less time", "never below ~105"],
+    ["p2", true, "Quick sweep proxy", "<code>max_examples_per_epoch: 8000</code>, <code>dev_limit: 300</code>", "Ranks settings in a fraction of the time", "≈1/4 cost", "subset score (label it)", "confirm winners on the full dev set"],
+    ["p2", false, "Beam search for dev/test", "call <code>generate_beam</code> in <code>SFTTrainer.generate</code>", "Often +BLEU on data-to-text", "slower (no cache)", "dev kaggle_score", "code change: keep greedy as the default so tests pass"],
+  ];
+  const tbody = document.querySelector("#labTable tbody");
+  tbody.innerHTML = lab.map(([part, cheap, name, change, expect, cost, watch, caveat]) =>
+    `<tr data-part="${part}" data-cheap="${cheap}"><td><span class="pill ${part}">${part.toUpperCase()}</span> <b>${name}</b></td><td>${change}</td><td>${expect}${caveat ? `<br><span class="pill warn">${caveat}</span>` : ""}</td><td>${cost}</td><td>${watch}</td></tr>`).join("");
+  document.querySelectorAll("#labFilter .chip").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("#labFilter .chip").forEach((x) => x.classList.toggle("on", x === b));
+    const f = b.dataset.f;
+    tbody.querySelectorAll("tr").forEach((tr) => {
+      const show = f === "all" || (f === "cheap" ? tr.dataset.cheap === "true" : tr.dataset.part === f);
+      tr.classList.toggle("hidden", !show);
+    });
+  }));
+})();
+</script>
+</body>
+</html>
