@@ -209,9 +209,15 @@ class SFTTrainer(BaseTrainer):
         # Uses only model, tokenizer, config and device, so it also works on the
         # notebook's inference-only predictor (built without __init__)
         self.model.eval()
-        budget = (self.config.get("generation") or {}).get("max_new_tokens", 128)
+        generation = self.config.get("generation") or {}
+        budget = generation.get("max_new_tokens", 128)
         if isinstance(budget, bool) or not isinstance(budget, int) or budget <= 0:
             raise ValueError("generation.max_new_tokens must be a positive integer")
+        # beam_width 1 (the default) is the original greedy decoder
+        beam_width = generation.get("beam_width", 1)
+        if isinstance(beam_width, bool) or not isinstance(beam_width, int) or beam_width < 1:
+            raise ValueError("generation.beam_width must be a positive integer")
+        length_penalty = float(generation.get("length_penalty", 1.0))
         max_len = self.model.max_len
         cache_score_fn = self.model.score_cached if getattr(self.model, "use_rope", False) else None
 
@@ -222,6 +228,14 @@ class SFTTrainer(BaseTrainer):
             if not prompt_ids or len(prompt_ids) >= max_len:
                 raise ValueError(f"Prompt for {record.get('id')!r} does not fit the context window")
             prompt = torch.tensor([prompt_ids], dtype=torch.long, device=self.device)
+            new_tokens = min(max_len, len(prompt_ids) + budget) - len(prompt_ids)
+
+            if beam_width > 1:
+                generated = self._beam_search(prompt, beam_width, new_tokens, length_penalty)
+                predictions.append(
+                    self.tokenizer.decode(generated, skip_special_tokens=True).strip()
+                )
+                continue
 
             decoder = SequenceGenerator(
                 score_fn=self.model.score,
@@ -240,6 +254,85 @@ class SFTTrainer(BaseTrainer):
                 self.tokenizer.decode(generated, skip_special_tokens=True).strip()
             )
         return predictions
+
+    @torch.inference_mode()
+    def _beam_search(self, prompt, beam_width, budget, length_penalty=1.0):
+        """Beam search for one prompt; returns the new token ids of the best hypothesis.
+
+        Finished hypotheses (ended by EOS) leave the beam and go to a pool, ranked by
+        log-probability / generated_length ** length_penalty, so short outputs are not
+        favoured just for having fewer negative terms. With a RoPE model the KV cache
+        is reused and reordered each step, so a step costs one token per beam.
+        """
+        eos_id = self.tokenizer.eos_id
+        use_cache = getattr(self.model, "use_rope", False)
+
+        def normalised(score, length):
+            return score / (max(length, 1) ** length_penalty)
+
+        def reorder(cache, index):
+            if torch.is_tensor(cache):
+                return cache.index_select(0, index)
+            return type(cache)(reorder(item, index) for item in cache)
+
+        # Prefill once with the prompt
+        if use_cache:
+            logits, cache = self.model.score_cached(prompt)
+        else:
+            logits, cache = self.model.score(prompt), None
+        log_probs = torch.log_softmax(logits.float(), dim=-1)[0]  # (vocab,)
+
+        finished = []  # (normalised score, token list)
+        alive_tokens = torch.empty(1, 0, dtype=torch.long, device=prompt.device)
+        alive_scores = torch.zeros(1, device=prompt.device)
+        candidate_log_probs = log_probs.unsqueeze(0)  # (alive, vocab)
+
+        for step in range(budget):
+            vocab = candidate_log_probs.size(-1)
+            totals = (alive_scores.unsqueeze(-1) + candidate_log_probs).view(-1)
+            # 2W candidates guarantee W survivors that did not end with EOS
+            top_scores, top_index = totals.topk(min(2 * beam_width, totals.numel()))
+            parents, tokens, scores = [], [], []
+            for score, index in zip(top_scores.tolist(), top_index.tolist()):
+                parent, token = divmod(index, vocab)
+                if token == eos_id:
+                    hypothesis = alive_tokens[parent].tolist()
+                    finished.append((normalised(score, len(hypothesis) + 1), hypothesis))
+                else:
+                    parents.append(parent)
+                    tokens.append(token)
+                    scores.append(score)
+                if len(parents) == beam_width:
+                    break
+            if not parents:  # only possible with a vocabulary smaller than the beam
+                break
+
+            parent_index = torch.tensor(parents, device=prompt.device)
+            next_tokens = torch.tensor(tokens, device=prompt.device)
+            alive_tokens = torch.cat([alive_tokens[parent_index], next_tokens.unsqueeze(1)], dim=1)
+            alive_scores = torch.tensor(scores, device=prompt.device)
+
+            # Stop once no alive beam can still beat the worst kept hypothesis
+            if len(finished) >= beam_width:
+                finished = sorted(finished, key=lambda item: item[0], reverse=True)[:beam_width]
+                best_alive = normalised(alive_scores.max().item(), alive_tokens.size(1))
+                if best_alive < finished[-1][0]:
+                    break
+            if step == budget - 1:
+                break
+
+            if use_cache:
+                cache = reorder(cache, parent_index)
+                logits, cache = self.model.score_cached(next_tokens.unsqueeze(1), cache)
+            else:
+                prefix = torch.cat([prompt.expand(alive_tokens.size(0), -1), alive_tokens], dim=1)
+                logits = self.model.score(prefix)
+            candidate_log_probs = torch.log_softmax(logits.float(), dim=-1)
+
+        # Beams still alive (out of budget, or stopped early) compete without an EOS
+        finished += [(normalised(score, alive_tokens.size(1)), tokens)
+                     for score, tokens in zip(alive_scores.tolist(), alive_tokens.tolist())]
+        return max(finished, key=lambda item: item[0])[1]
 
     def evaluate(self, dataloader, records=None):
         """Provided: combine teacher-forced response loss with generated-text metrics."""
