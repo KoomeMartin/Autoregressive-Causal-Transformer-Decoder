@@ -91,6 +91,57 @@ class SFTTrainer(BaseTrainer):
         return root, checkpoint, attn, text, checkpoint / "best.pth", checkpoint / "last.pth"
 
 
+    def save_checkpoint(self, filename):
+        """Save locally, then optionally upload to W&B as a versioned model artifact.
+
+        training.wandb_checkpoints:
+          "best" - on each improvement, upload best weights (model + W&B provenance,
+                   no optimizer state; loadable with load_base_weights)
+          "all"  - also upload the full last.pth every epoch, for resuming elsewhere
+          "none" - local files only (default)
+        """
+        super().save_checkpoint(filename)
+        mode = self._wandb_checkpoint_mode()
+        if mode == "none" or not self.use_wandb or self.wandb_run is None:
+            return
+        path = self.checkpoint_dir / filename
+        kind = path.stem  # "best" or "last"
+        if kind == "best":
+            # Weights-only copy: about a third of the size of the full checkpoint
+            payload = torch.load(path, map_location="cpu", weights_only=False)
+            weights_path = self.checkpoint_dir / "best_weights.pth"
+            torch.save({key: payload[key] for key in (
+                "format_version", "epoch", "global_optimizer_step", "model_state_dict",
+                "best_metric", "config", "submission_tracking") if key in payload}, weights_path)
+            self._upload_artifact(weights_path, "best", "best.pth")
+        elif kind == "last" and mode == "all":
+            self._upload_artifact(path, "last", "last.pth")
+
+    def _wandb_checkpoint_mode(self):
+        value = self.config["training"].get("wandb_checkpoints", "none")
+        if value is True:
+            value = "best"
+        if value in (False, None):
+            value = "none"
+        if value not in ("none", "best", "all"):
+            raise ValueError('training.wandb_checkpoints must be "none", "best" or "all"')
+        return value
+
+    def _upload_artifact(self, path, kind, stored_name):
+        """Log one checkpoint file as artifact <run>-<kind>; a failed upload never stops training."""
+        import wandb
+        try:
+            artifact = wandb.Artifact(
+                f"{self.expt_root.name}-{kind}", type="model",
+                metadata={"epoch": self.current_epoch, "best_metric": self.best_metric,
+                          "global_optimizer_step": self.global_optimizer_step},
+            )
+            # Staged copy, so overwriting the local file later cannot corrupt the upload
+            artifact.add_file(str(path), name=stored_name)
+            self.wandb_run.log_artifact(artifact, aliases=["latest", f"epoch-{self.current_epoch}"])
+        except Exception as error:  # network or quota problems
+            print(f"Warning: W&B upload of {stored_name} failed ({error}). The local file is saved.")
+
     @staticmethod
     def _metrics(loss_sum, token_count):
         """Provided: perplexity here is response-token PPL, not character PPL."""
