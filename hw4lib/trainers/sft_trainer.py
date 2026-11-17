@@ -11,6 +11,7 @@ from tqdm.auto import tqdm
 from .base_trainer import BaseTrainer
 from ..decoding.sequence_generator import SequenceGenerator
 from ..utils.webnlg import format_webnlg_prompt, score_webnlg
+from ..utils.augment import normalize_triples
 
 
 class SFTTrainer(BaseTrainer):
@@ -271,11 +272,16 @@ class SFTTrainer(BaseTrainer):
         length_penalty = float(generation.get("length_penalty", 1.0))
         max_len = self.model.max_len
         cache_score_fn = self.model.score_cached if getattr(self.model, "use_rope", False) else None
+        # Same triple normalisation as training (data.normalize_triples); idempotent, so
+        # records the notebook already normalised are unchanged, and raw test.csv rows
+        # get the format the model was trained on.
+        normalize = bool((self.config.get("data") or {}).get("normalize_triples", False))
 
         predictions = []
         for record in tqdm(records, dynamic_ncols=True, leave=False, desc="[SFT generate]"):
             # Prompt from the triples only; never append references
-            prompt_ids = self.tokenizer.encode(format_webnlg_prompt(record["triples"]))
+            triples = normalize_triples(record["triples"]) if normalize else record["triples"]
+            prompt_ids = self.tokenizer.encode(format_webnlg_prompt(triples))
             if not prompt_ids or len(prompt_ids) >= max_len:
                 raise ValueError(f"Prompt for {record.get('id')!r} does not fit the context window")
             prompt = torch.tensor([prompt_ids], dtype=torch.long, device=self.device)
