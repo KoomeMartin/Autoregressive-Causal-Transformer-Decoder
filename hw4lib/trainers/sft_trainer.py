@@ -12,6 +12,8 @@ from .base_trainer import BaseTrainer
 from ..decoding.sequence_generator import SequenceGenerator
 from ..utils.webnlg import format_webnlg_prompt, score_webnlg
 from ..utils.augment import normalize_triples
+from ..utils.delex import (Delexicalizer, candidate_problems, fallback_sentence, rank_key,
+                           required_mentions)
 
 
 class SFTTrainer(BaseTrainer):
@@ -270,6 +272,19 @@ class SFTTrainer(BaseTrainer):
         if isinstance(beam_width, bool) or not isinstance(beam_width, int) or beam_width < 1:
             raise ValueError("generation.beam_width must be a positive integer")
         length_penalty = float(generation.get("length_penalty", 1.0))
+        # Decoding safeguards (all off by default, so the plain greedy decoder is unchanged):
+        #   min_new_tokens       EOS is blocked for the first k tokens -> no empty outputs
+        #   no_repeat_ngram_size a token that would repeat an n-gram is blocked -> no loops
+        #   rerank               pick among beam candidates by missing/invented names,
+        #                        repetition, then model score (see utils/delex.py)
+        #   fallback_on_empty    plain sentence from the triples if the output is still empty
+        min_new_tokens = int(generation.get("min_new_tokens", 0))
+        no_repeat = int(generation.get("no_repeat_ngram_size", 0))
+        rerank = bool(generation.get("rerank", False))
+        fallback = bool(generation.get("fallback_on_empty", False))
+        delexer = (Delexicalizer(include_numbers=bool(self.config["delex"].get("include_numbers", False)))
+                   if (self.config.get("delex") or {}).get("enabled") else None)
+        searched = beam_width > 1 or min_new_tokens > 0 or no_repeat > 0 or rerank or delexer is not None
         max_len = self.model.max_len
         cache_score_fn = self.model.score_cached if getattr(self.model, "use_rope", False) else None
         # Same triple normalisation as training (data.normalize_triples); idempotent, so
@@ -281,17 +296,30 @@ class SFTTrainer(BaseTrainer):
         for record in tqdm(records, dynamic_ncols=True, leave=False, desc="[SFT generate]"):
             # Prompt from the triples only; never append references
             triples = normalize_triples(record["triples"]) if normalize else record["triples"]
-            prompt_ids = self.tokenizer.encode(format_webnlg_prompt(triples))
+            # Delex: names -> ENT1, ENT2, ...; mapping pastes them back after decoding
+            prompt_triples, mapping = delexer.delex_triples(triples) if delexer else (triples, None)
+            prompt_ids = self.tokenizer.encode(format_webnlg_prompt(prompt_triples))
             if not prompt_ids or len(prompt_ids) >= max_len:
                 raise ValueError(f"Prompt for {record.get('id')!r} does not fit the context window")
             prompt = torch.tensor([prompt_ids], dtype=torch.long, device=self.device)
             new_tokens = min(max_len, len(prompt_ids) + budget) - len(prompt_ids)
 
-            if beam_width > 1:
-                generated = self._beam_search(prompt, beam_width, new_tokens, length_penalty)
-                predictions.append(
-                    self.tokenizer.decode(generated, skip_special_tokens=True).strip()
-                )
+            if searched:
+                candidates = self._beam_candidates(prompt, beam_width, new_tokens, length_penalty,
+                                                   min_new_tokens=min_new_tokens, no_repeat_ngram=no_repeat)
+                texts = [(score, self.tokenizer.decode(tokens, skip_special_tokens=True).strip())
+                         for score, tokens in candidates]
+                if rerank:
+                    required = required_mentions(prompt_triples, mapping)
+                    score, text = min(texts, key=lambda item: rank_key(
+                        candidate_problems(item[1], required, mapping), item[0]))
+                else:
+                    score, text = max(texts, key=lambda item: item[0])
+                if mapping is not None:
+                    text = Delexicalizer.relex(text, mapping)
+                if fallback and not text:
+                    text = fallback_sentence(triples)
+                predictions.append(text)
                 continue
 
             decoder = SequenceGenerator(
@@ -307,22 +335,61 @@ class SFTTrainer(BaseTrainer):
                 sequences[0], self.tokenizer, start_index=len(prompt_ids)
             )
             generated = sequence[len(prompt_ids):].tolist()
-            predictions.append(
-                self.tokenizer.decode(generated, skip_special_tokens=True).strip()
-            )
+            text = self.tokenizer.decode(generated, skip_special_tokens=True).strip()
+            if fallback and not text:
+                text = fallback_sentence(triples)
+            predictions.append(text)
         return predictions
 
     @torch.inference_mode()
     def _beam_search(self, prompt, beam_width, budget, length_penalty=1.0):
-        """Beam search for one prompt; returns the new token ids of the best hypothesis.
+        """Beam search for one prompt; returns the new token ids of the best hypothesis."""
+        candidates = self._beam_candidates(prompt, beam_width, budget, length_penalty)
+        return max(candidates, key=lambda item: item[0])[1]
+
+    @staticmethod
+    def _banned_tokens(tokens, n):
+        """Tokens that would complete an n-gram already in `tokens` (no-repeat-ngram).
+
+        tokens = [5, 6, 7, 5, 6], n = 3 -> the last two tokens (5, 6) were followed
+        by 7 before, so 7 is banned: writing it would repeat the trigram (5, 6, 7).
+        """
+        if n <= 0 or len(tokens) < n - 1:
+            return []
+        if n == 1:
+            return list(set(tokens))
+        prefix = tuple(tokens[len(tokens) - n + 1:])
+        return [tokens[i + n - 1] for i in range(len(tokens) - n + 1)
+                if tuple(tokens[i:i + n - 1]) == prefix]
+
+    @torch.inference_mode()
+    def _beam_candidates(self, prompt, beam_width, budget, length_penalty=1.0,
+                         min_new_tokens=0, no_repeat_ngram=0):
+        """Beam search for one prompt; returns [(normalised score, new token ids), ...].
 
         Finished hypotheses (ended by EOS) leave the beam and go to a pool, ranked by
         log-probability / generated_length ** length_penalty, so short outputs are not
         favoured just for having fewer negative terms. With a RoPE model the KV cache
         is reused and reordered each step, so a step costs one token per beam.
+        beam_width 1 is greedy decoding (with the same safeguards).
+
+        Safeguards: EOS is blocked until min_new_tokens tokens exist (empty or one-word
+        outputs cannot win), and any token that would repeat an n-gram of size
+        no_repeat_ngram is blocked (no "OOOOOO" or "that Live at the same time" loops).
         """
         eos_id = self.tokenizer.eos_id
         use_cache = getattr(self.model, "use_rope", False)
+
+        def constrain(log_probs, histories):
+            """Apply the safeguards to (alive, vocab) log-probs in place."""
+            if len(histories[0]) < min_new_tokens:
+                log_probs[:, eos_id] = float("-inf")
+            if no_repeat_ngram > 0:
+                for row, history in enumerate(histories):
+                    banned = self._banned_tokens(history, no_repeat_ngram)
+                    if banned:
+                        log_probs[row, banned] = float("-inf")
+            return log_probs
 
         def normalised(score, length):
             return score / (max(length, 1) ** length_penalty)
@@ -342,7 +409,7 @@ class SFTTrainer(BaseTrainer):
         finished = []  # (normalised score, token list)
         alive_tokens = torch.empty(1, 0, dtype=torch.long, device=prompt.device)
         alive_scores = torch.zeros(1, device=prompt.device)
-        candidate_log_probs = log_probs.unsqueeze(0)  # (alive, vocab)
+        candidate_log_probs = constrain(log_probs.unsqueeze(0), [[]])  # (alive, vocab)
 
         for step in range(budget):
             vocab = candidate_log_probs.size(-1)
@@ -351,6 +418,8 @@ class SFTTrainer(BaseTrainer):
             top_scores, top_index = totals.topk(min(2 * beam_width, totals.numel()))
             parents, tokens, scores = [], [], []
             for score, index in zip(top_scores.tolist(), top_index.tolist()):
+                if score == float("-inf"):  # only blocked tokens are left
+                    break
                 parent, token = divmod(index, vocab)
                 if token == eos_id:
                     hypothesis = alive_tokens[parent].tolist()
@@ -384,12 +453,13 @@ class SFTTrainer(BaseTrainer):
             else:
                 prefix = torch.cat([prompt.expand(alive_tokens.size(0), -1), alive_tokens], dim=1)
                 logits = self.model.score(prefix)
-            candidate_log_probs = torch.log_softmax(logits.float(), dim=-1)
+            candidate_log_probs = constrain(torch.log_softmax(logits.float(), dim=-1),
+                                            alive_tokens.tolist())
 
         # Beams still alive (out of budget, or stopped early) compete without an EOS
         finished += [(normalised(score, alive_tokens.size(1)), tokens)
                      for score, tokens in zip(alive_scores.tolist(), alive_tokens.tolist())]
-        return max(finished, key=lambda item: item[0])[1]
+        return sorted(finished, key=lambda item: item[0], reverse=True)
 
     def evaluate(self, dataloader, records=None):
         """Provided: combine teacher-forced response loss with generated-text metrics."""
