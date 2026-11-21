@@ -12,8 +12,8 @@ from .base_trainer import BaseTrainer
 from ..decoding.sequence_generator import SequenceGenerator
 from ..utils.webnlg import format_webnlg_prompt, score_webnlg
 from ..utils.augment import normalize_triples
-from ..utils.delex import (Delexicalizer, candidate_problems, fallback_sentence, rank_key,
-                           required_mentions)
+from ..utils.delex import (Delexicalizer, candidate_problems, fallback_sentence, fill_missing_facts,
+                           load_known_relations, rank_key, relation_cues, required_mentions)
 
 
 class SFTTrainer(BaseTrainer):
@@ -282,6 +282,10 @@ class SFTTrainer(BaseTrainer):
         no_repeat = int(generation.get("no_repeat_ngram_size", 0))
         rerank = bool(generation.get("rerank", False))
         fallback = bool(generation.get("fallback_on_empty", False))
+        #   relation_check       rerank also penalises unseen relations not put into words
+        #   fill_missing_facts   append "The <relation> of X is Y." for values still missing
+        relation_check = bool(generation.get("relation_check", False))
+        fill_missing = bool(generation.get("fill_missing_facts", False))
         delexer = (Delexicalizer(include_numbers=bool(self.config["delex"].get("include_numbers", False)))
                    if (self.config.get("delex") or {}).get("enabled") else None)
         searched = beam_width > 1 or min_new_tokens > 0 or no_repeat > 0 or rerank or delexer is not None
@@ -291,6 +295,7 @@ class SFTTrainer(BaseTrainer):
         # records the notebook already normalised are unchanged, and raw test.csv rows
         # get the format the model was trained on.
         normalize = bool((self.config.get("data") or {}).get("normalize_triples", False))
+        known_relations = self._known_relations(normalize) if (rerank and relation_check) else None
 
         predictions = []
         for record in tqdm(records, dynamic_ncols=True, leave=False, desc="[SFT generate]"):
@@ -309,13 +314,16 @@ class SFTTrainer(BaseTrainer):
                                                    min_new_tokens=min_new_tokens, no_repeat_ngram=no_repeat)
                 texts = [(score, self.tokenizer.decode(tokens, skip_special_tokens=True).strip())
                          for score, tokens in candidates]
+                required = required_mentions(prompt_triples, mapping)
                 if rerank:
-                    required = required_mentions(prompt_triples, mapping)
+                    cues = relation_cues(prompt_triples, known_relations)
                     score, text = min(texts, key=lambda item: rank_key(
-                        candidate_problems(item[1], required, mapping), item[0]))
+                        candidate_problems(item[1], required, mapping, cues), item[0]))
                 else:
                     score, text = max(texts, key=lambda item: item[0])
                 if mapping is not None:
+                    if fill_missing:
+                        text = fill_missing_facts(text, prompt_triples, required)
                     text = Delexicalizer.relex(text, mapping)
                 if fallback and not text:
                     text = fallback_sentence(triples)
@@ -340,6 +348,19 @@ class SFTTrainer(BaseTrainer):
                 text = fallback_sentence(triples)
             predictions.append(text)
         return predictions
+
+    def _known_relations(self, normalize):
+        """Relation labels seen in training, read once from data.prepared_dir/train.jsonl."""
+        cached = getattr(self, "_known_relations_cache", None)
+        if cached is None:
+            path = Path((self.config.get("data") or {}).get("prepared_dir", "")) / "train.jsonl"
+            if path.is_file():
+                cached = load_known_relations(path, normalize)
+            else:
+                print(f"relation_check: {path} not found, so unseen relations are not checked")
+                cached = set()
+            self._known_relations_cache = cached
+        return cached
 
     @torch.inference_mode()
     def _beam_search(self, prompt, beam_width, budget, length_penalty=1.0):
