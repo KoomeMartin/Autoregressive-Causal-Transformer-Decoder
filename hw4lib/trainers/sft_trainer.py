@@ -13,7 +13,8 @@ from ..decoding.sequence_generator import SequenceGenerator
 from ..utils.webnlg import format_webnlg_prompt, score_webnlg
 from ..utils.augment import normalize_triples
 from ..utils.delex import (Delexicalizer, candidate_problems, fallback_sentence, fill_missing_facts,
-                           load_known_relations, rank_key, relation_cues, required_mentions)
+                           load_known_relations, rank_key, relation_cues, required_mentions,
+                           split_unseen_relations, template_sentences)
 
 
 class SFTTrainer(BaseTrainer):
@@ -110,15 +111,37 @@ class SFTTrainer(BaseTrainer):
         path = self.checkpoint_dir / filename
         kind = path.stem  # "best" or "last"
         if kind == "best":
-            # Weights-only copy: about a third of the size of the full checkpoint
-            payload = torch.load(path, map_location="cpu", weights_only=False)
-            weights_path = self.checkpoint_dir / "best_weights.pth"
-            torch.save({key: payload[key] for key in (
-                "format_version", "epoch", "global_optimizer_step", "model_state_dict",
-                "best_metric", "config", "submission_tracking") if key in payload}, weights_path)
+            weights_path = self._weights_only(path, self.checkpoint_dir / "best_weights.pth")
             self._upload_artifact(weights_path, "best", "best.pth")
         elif kind == "last" and mode == "all":
             self._upload_artifact(path, "last", "last.pth")
+
+    @staticmethod
+    def _weights_only(source, destination):
+        """Weights-only copy of a checkpoint (about a third of the size): model weights,
+        epoch/step, config and W&B provenance; loadable with load_base_weights."""
+        payload = torch.load(source, map_location="cpu", weights_only=False)
+        torch.save({key: payload[key] for key in (
+            "format_version", "epoch", "global_optimizer_step", "model_state_dict",
+            "best_metric", "config", "submission_tracking") if key in payload}, destination)
+        return Path(destination)
+
+    def promote_last_to_best(self):
+        """Use the LAST epoch as best.pth (for runs that train on train + dev).
+
+        With dev in the training data there is no held-out set to pick an epoch, so the
+        epoch count is fixed in advance and the final weights are used. They replace
+        best.pth (weights only), so evaluation, inference and the submission tracking all
+        read them as usual, and they are uploaded to W&B as the artifact <run>-final.
+        """
+        last = self.checkpoint_dir / "last.pth"
+        if not last.is_file():
+            raise FileNotFoundError(f"{last} not found: train the run first")
+        best = self._weights_only(last, self.checkpoint_dir / "best.pth")
+        if self._wandb_checkpoint_mode() != "none" and self.use_wandb and self.wandb_run is not None:
+            self._upload_artifact(best, "final", "best.pth")
+        print(f"best.pth now holds the final epoch ({self.current_epoch})")
+        return best
 
     def _wandb_checkpoint_mode(self):
         value = self.config["training"].get("wandb_checkpoints", "none")
@@ -286,16 +309,25 @@ class SFTTrainer(BaseTrainer):
         #   fill_missing_facts   append "The <relation> of X is Y." for values still missing
         relation_check = bool(generation.get("relation_check", False))
         fill_missing = bool(generation.get("fill_missing_facts", False))
+        #   unseen_relations     "model": the model writes every triple (default);
+        #                        "template": triples whose relation never occurred in training
+        #                        become plain sentences ("The producer of X is Y.") and the
+        #                        model writes only the rest (see utils/delex.py)
+        unseen_mode = generation.get("unseen_relations", "model")
+        if unseen_mode not in ("model", "template"):
+            raise ValueError('generation.unseen_relations must be "model" or "template"')
         delexer = (Delexicalizer(include_numbers=bool(self.config["delex"].get("include_numbers", False)))
                    if (self.config.get("delex") or {}).get("enabled") else None)
-        searched = beam_width > 1 or min_new_tokens > 0 or no_repeat > 0 or rerank or delexer is not None
+        searched = (beam_width > 1 or min_new_tokens > 0 or no_repeat > 0 or rerank
+                    or delexer is not None or unseen_mode == "template")
         max_len = self.model.max_len
         cache_score_fn = self.model.score_cached if getattr(self.model, "use_rope", False) else None
         # Same triple normalisation as training (data.normalize_triples); idempotent, so
         # records the notebook already normalised are unchanged, and raw test.csv rows
         # get the format the model was trained on.
         normalize = bool((self.config.get("data") or {}).get("normalize_triples", False))
-        known_relations = self._known_relations(normalize) if (rerank and relation_check) else None
+        needs_known = (rerank and relation_check) or unseen_mode == "template"
+        known_relations = self._known_relations(normalize) if needs_known else None
 
         predictions = []
         for record in tqdm(records, dynamic_ncols=True, leave=False, desc="[SFT generate]"):
@@ -303,6 +335,13 @@ class SFTTrainer(BaseTrainer):
             triples = normalize_triples(record["triples"]) if normalize else record["triples"]
             # Delex: names -> ENT1, ENT2, ...; mapping pastes them back after decoding
             prompt_triples, mapping = delexer.delex_triples(triples) if delexer else (triples, None)
+            templated = []
+            if unseen_mode == "template" and known_relations:
+                prompt_triples, templated = split_unseen_relations(prompt_triples, known_relations)
+                if not prompt_triples:  # every relation is unseen: plain sentences only
+                    text = template_sentences(templated)
+                    predictions.append(Delexicalizer.relex(text, mapping) if mapping is not None else text)
+                    continue
             prompt_ids = self.tokenizer.encode(format_webnlg_prompt(prompt_triples))
             if not prompt_ids or len(prompt_ids) >= max_len:
                 raise ValueError(f"Prompt for {record.get('id')!r} does not fit the context window")
@@ -321,9 +360,14 @@ class SFTTrainer(BaseTrainer):
                         candidate_problems(item[1], required, mapping, cues), item[0]))
                 else:
                     score, text = max(texts, key=lambda item: item[0])
+                if fill_missing and mapping is not None:
+                    text = fill_missing_facts(text, prompt_triples, required)
+                if templated:
+                    text = text.rstrip()
+                    if text and text[-1] not in ".!?":
+                        text += "."
+                    text = f"{text} {template_sentences(templated)}".strip()
                 if mapping is not None:
-                    if fill_missing:
-                        text = fill_missing_facts(text, prompt_triples, required)
                     text = Delexicalizer.relex(text, mapping)
                 if fallback and not text:
                     text = fallback_sentence(triples)

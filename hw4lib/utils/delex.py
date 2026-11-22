@@ -230,9 +230,11 @@ class Delexicalizer:
 # ---------------------------------------------------------------------------------
 
 def required_mentions(triples, mapping=None):
-    """What a good output should mention: the placeholders, or (without delex) the names."""
+    """What a good output should mention: the placeholders in these triples, or (without
+    delex) the names."""
     if mapping:
-        return list(mapping)
+        text = " ".join(triples)
+        return [p for p in mapping if re.search(f"{_LEFT}{p}{_RIGHT}", text)]
     return [text for _, text, _ in Delexicalizer()._numbering(triples).values()]
 
 
@@ -247,8 +249,11 @@ def relation_cues(triples, known_relations):
     phrasing reuses the relation's own words, so a candidate that never mentions them
     probably mistranslated it ("published by" for cinematography).
 
+    Stems are the first 4 letters, so "written" counts for "writer" and "produced" for
+    "producer".
+
     >>> relation_cues(["ENT1 | cinematography | ENT2", "ENT1 | birth place | ENT3"], {"birth place"})
-    [('cinematography', ['cinema'])]
+    [('cinematography', ['cine'])]
     """
     if not known_relations:
         return []
@@ -258,7 +263,7 @@ def relation_cues(triples, known_relations):
         if relation in known_relations or relation in seen:
             continue
         seen.add(relation)
-        stems = [w[:6] for w in re.findall(r"[a-z]+", relation.lower())
+        stems = [w[:4] for w in re.findall(r"[a-z]+", relation.lower())
                  if len(w) >= 4 and w not in _STOP_WORDS]
         if stems:
             cues.append((relation, stems))
@@ -276,7 +281,7 @@ def candidate_problems(text, required, mapping=None, cues=()):
 
     >>> candidate_problems("ENT1 is in ENT3.", ["ENT1", "ENT2"], {"ENT1": "A", "ENT2": "B"})
     {'missing': 1, 'invalid': 1, 'relation': 0, 'repeats': 0, 'empty': 0}
-    >>> candidate_problems("ENT1 was published by ENT2.", ["ENT1", "ENT2"], {}, [("cinematography", ["cinema"])])["relation"]
+    >>> candidate_problems("ENT1 was published by ENT2.", ["ENT1", "ENT2"], {}, [("cinematography", ["cine"])])["relation"]
     1
     """
     lowered = text.lower()
@@ -345,6 +350,33 @@ def fill_missing_facts(text, prompt_triples, required):
     if text and text[-1] not in ".!?":
         text += "."
     return (text + " " + " ".join(added)).strip()
+
+
+def split_unseen_relations(triples, known_relations):
+    """Split triples into (relations the model learned, relations it never saw).
+
+    With generation.unseen_relations: template, the model only writes about the first
+    group and each triple of the second group becomes one plain sentence (fact_sentence).
+    On the test, the model reworded unseen relations wrongly 70% of the time
+    ("Tom Simon is the former name of ..." for producer); the template keeps the
+    relation's own words: "The producer of X is Tom Simon."
+
+    >>> split_unseen_relations(["ENT1 | birth place | ENT2", "ENT1 | producer | ENT3"], {"birth place"})
+    (['ENT1 | birth place | ENT2'], ['ENT1 | producer | ENT3'])
+    """
+    learned, unseen = [], []
+    for triple in triples:
+        (learned if _split_triple(triple)[1] in known_relations else unseen).append(triple)
+    return learned, unseen
+
+
+def template_sentences(triples):
+    """One plain sentence per triple, in input order.
+
+    >>> template_sentences(["ENT1 | producer | ENT2", "ENT1 | runtime | ENT3"])
+    'The producer of ENT1 is ENT2. The runtime of ENT1 is ENT3.'
+    """
+    return " ".join(fact_sentence(*_split_triple(triple)) for triple in triples)
 
 
 def load_known_relations(train_file, normalize=True):

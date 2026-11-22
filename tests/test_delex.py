@@ -191,7 +191,7 @@ def test_relation_cues_and_ranking_prefer_putting_unseen_relations_into_words():
     from hw4lib.utils.delex import relation_cues
     known = {"birth place"}
     cues = relation_cues(["ENT1 | cinematography | ENT2", "ENT1 | birth place | ENT3"], known)
-    assert cues == [("cinematography", ["cinema"])]
+    assert cues == [("cinematography", ["cine"])]
     assert relation_cues(["ENT1 | birth place | ENT2"], known) == []
     assert relation_cues(["ENT1 | cinematography | ENT2"], None) == []
     required, mapping = ["ENT1", "ENT2"], {"ENT1": "A", "ENT2": "B"}
@@ -246,3 +246,45 @@ def test_fact_sentence_wording():
     assert fact_sentence("X", "spouse", "Y") == "The spouse of X is Y."
     assert fact_sentence("X", "preceded by", "Y") == "X is preceded by Y."
     assert fact_sentence("X", "is part of", "Y") == "X is part of Y."
+
+def test_unseen_relations_split_and_template():
+    from hw4lib.utils.delex import split_unseen_relations, template_sentences
+    learned, unseen = split_unseen_relations(
+        ["ENT1 | birth place | ENT2", "ENT1 | producer | ENT3", "ENT1 | runtime | ENT4"], {"birth place"})
+    assert learned == ["ENT1 | birth place | ENT2"]
+    assert template_sentences(unseen) == "The producer of ENT1 is ENT3. The runtime of ENT1 is ENT4."
+    # The reranker now only requires placeholders that are in the model's own triples
+    assert required_mentions(learned, {"ENT1": "a", "ENT2": "b", "ENT3": "c", "ENT4": "d"}) == ["ENT1", "ENT2"]
+    # 4-letter stems: "written" counts as putting "writer" into words
+    from hw4lib.utils.delex import relation_cues
+    cues = relation_cues(["ENT1 | writer | ENT2"], {"birth place"})
+    assert candidate_problems("ENT1 was written by ENT2.", ["ENT1", "ENT2"], {}, cues)["relation"] == 0
+
+
+def test_generate_templates_unseen_relations(tmp_path):
+    import json as _json
+    train_file = tmp_path / "train.jsonl"
+    train_file.write_text(_json.dumps({"id": "t", "triples": ["A | birthPlace | B"], "references": ["x"]}))
+    seen_prompts = []
+
+    class Sentence(TinyTokenizer):
+        def decode(self, ids, **kwargs):
+            return "ENT1 was born in ENT2" if ids else ""
+
+    import hw4lib.trainers.sft_trainer as module
+    real_format = module.format_webnlg_prompt
+    module.format_webnlg_prompt = lambda t: seen_prompts.append(list(t)) or real_format(t)
+    try:
+        p = predictor(TableLM(), {"beam_width": 2, "min_new_tokens": 1, "unseen_relations": "template"},
+                      delex={"enabled": True, "include_numbers": True})
+        p.config["data"] = {"prepared_dir": str(tmp_path), "normalize_triples": True}
+        p.tokenizer = Sentence()
+        mixed, unseen_only = p.generate([
+            {"id": "a", "triples": ["Mara_Stein | birthPlace | Birkenfeld", "Mara_Stein | producer | Tom_Simon"]},
+            {"id": "b", "triples": ["Harbor_Signals | runtime | 98.0"]}])
+    finally:
+        module.format_webnlg_prompt = real_format
+    # The model only saw the learned relation; the unseen one became a plain sentence
+    assert seen_prompts == [["ENT1 | birth place | ENT2"]]
+    assert mixed == "Mara Stein was born in Birkenfeld. The producer of Mara Stein is Tom Simon."
+    assert unseen_only == "The runtime of Harbor Signals is 98.0."    # no model call at all
