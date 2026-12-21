@@ -1,0 +1,78 @@
+{
+  "_about": "HW4P2 experiment history, transcribed from the Kaggle training logs and the Kaggle submissions page. dev_score = (corpus BLEU + ROUGE-L) / 2 on all 1,665 WebNLG dev inputs with all references, per epoch. first_ref = the same score against the first reference only (the leaderboard proxy). Leaderboard scores are public unless marked private.",
+  "runs": [
+    {
+      "id": "full_raw_beam",
+      "label": "Full SFT, raw names",
+      "names": "raw",
+      "decoding": "beam 5, length penalty 0.6",
+      "epochs": 30,
+      "note": "cosine T_max was 8, so the learning rate restarted after epoch 8",
+      "dev_score": [61.5768, 64.6044, 66.8439, 68.0522, 68.5645, 69.3985, 69.9559, 69.8319, 69.6586, 69.3252, 68.9077, 69.3331, 68.0325, 67.9144, 68.1984, 67.6829, 68.0657, 68.17, 68.8678, 69.0117, 68.7309, 68.3371, 68.2586, 68.1836, 68.1681, 68.2462, 67.9165, 67.8134, 67.4485, 67.0748],
+      "leaderboard_public": 33.75
+    },
+    {
+      "id": "lora_raw_greedy",
+      "label": "LoRA r=16, raw names",
+      "names": "raw",
+      "decoding": "greedy",
+      "epochs": 15,
+      "note": "cosine T_max was 8; 573,440 trainable parameters",
+      "dev_score": [47.2529, 52.0068, 52.8525, 54.2719, 56.1765, 56.4174, 57.2316, 57.416, 57.5322, 57.3419, 56.8827, 56.9835, 56.3298, 55.5689, 56.2502],
+      "leaderboard_public": null
+    },
+    {
+      "id": "full_raw_greedy",
+      "label": "Full SFT, raw names (greedy)",
+      "names": "raw",
+      "decoding": "greedy",
+      "epochs": 15,
+      "dev_score": [59.4787, 63.2689, 65.3715, 66.6158, 67.2259, 67.5803, 68.4294, 68.2536, 68.2243, 68.1683, 67.5631, 67.5904, 67.0045, 66.6969, 67.0288],
+      "leaderboard_public": 33.19
+    },
+    {
+      "id": "entity_swap",
+      "label": "Entity-swap augmentation",
+      "names": "raw, 50% of pairs renamed each epoch",
+      "decoding": "beam search",
+      "epochs": 30,
+      "dev_score": [53.8308, 57.2336, 59.7197, 61.253, 62.1306, 62.131, 62.6848, 62.533, 63.3069, 63.3718, 62.8488, 63.2953, 62.9453, 63.5626, 63.2056, 63.8459, 63.6865, 64.0533, 63.698, 63.8128, 64.5016, 64.284, 64.9766, 64.1814, 64.8017, 64.6204, 64.8618, 64.7844, 64.9512, 64.4878],
+      "first_ref": 53.12,
+      "leaderboard_public": 30.7,
+      "leaderboard_approximate": true
+    },
+    {
+      "id": "delex_names",
+      "label": "Delexicalised names",
+      "names": "ENTn placeholders",
+      "decoding": "beam 4 + safeguards + rerank",
+      "epochs": 35,
+      "dev_score": [61.684, 63.5692, 64.2436, 64.9901, 64.8537, 65.6051, 64.9945, 64.0817, 65.0493, 64.5223, 64.306, 64.7306, 63.9393, 63.0995, 64.3378, 63.7585, 63.8789, 63.3825, 63.7284, 63.3291, 62.9121, 63.0234, 63.2086, 62.7754, 62.9716, 62.4956, 62.8665, 62.7445, 62.4052, 62.421, 62.8492, 62.7104, 62.2719, 61.9882, 62.2052],
+      "first_ref": 51.04,
+      "leaderboard_public": 51.0,
+      "leaderboard_approximate": true,
+      "note": "a 15-epoch run of the same recipe scored about 50.9"
+    },
+    {
+      "id": "delex_names_numbers",
+      "label": "+ date and number placeholders",
+      "names": "ENTn placeholders for names, dates and numbers",
+      "decoding": "beam 4 + safeguards + rerank",
+      "epochs": 15,
+      "dev_score": [61.9946, 63.0635, 64.4462, 64.278, 64.4678, 64.4823, 64.2738, 64.5074, 64.8991, 65.1645, 64.864, 64.8591, 64.8739, 64.6206, 64.7076],
+      "first_ref": 50.55,
+      "leaderboard_public": 51.77316,
+      "leaderboard_public_template_unseen_relations": 50.68358
+    },
+    {
+      "id": "final_train_dev",
+      "label": "Final: train + dev",
+      "names": "ENTn placeholders for names, dates and numbers",
+      "decoding": "beam 4 + safeguards + rerank",
+      "epochs": 12,
+      "note": "dev is training data in this run, so its dev scores are not held out; the last epoch is submitted",
+      "leaderboard_private": 50.89844,
+      "leaderboard_rank": 8
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 668" width="960" height="668" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif' role="img" aria-labelledby="title desc">
+<title id="title">WebNLG RDF-to-text: the task and the delexicalised pipeline</title><desc id="desc">Three RDF triples about Alan Bean are turned into one English sentence. The pipeline normalises the triples, replaces names, dates and numbers with placeholders ENT1 to ENT4, lets the fine-tuned decoder write a sentence with placeholders using beam search, reranks the beams so every placeholder is used once, and pastes the real values back.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#898781"/></marker></defs>
+<rect width="960" height="668" rx="16" fill="#fcfcfb"/>
+<text x="40" y="42" font-size="12" font-weight="700" fill="#898781" text-anchor="start">1 · THE TASK</text>
+<rect x="40" y="58" width="420" height="116" rx="10" fill="#f4f3ef" stroke="#c3c2b7" stroke-width="1.5"/>
+<text x="56" y="82" font-size="12.5" font-weight="600" fill="#52514e" text-anchor="start">Input: a set of RDF triples (subject | relation | object)</text>
+<text x="56" y="108" font-size="13" font-weight="500" fill="#0b0b0b" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>Alan_Bean | birthPlace | Wheeler,_Texas</text>
+<text x="56" y="130" font-size="13" font-weight="500" fill="#0b0b0b" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>Alan_Bean | birthDate | "1932-03-15"</text>
+<text x="56" y="152" font-size="13" font-weight="500" fill="#0b0b0b" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>Alan_Bean | mission | Apollo_12</text>
+<line x1="466" y1="116" x2="494" y2="116" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="500" y="58" width="420" height="116" rx="10" fill="#cde2fb" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="516" y="82" font-size="12.5" font-weight="600" fill="#52514e" text-anchor="start">Output: one fluent English text</text>
+<text x="516" y="112" font-size="14.5" font-weight="500" fill="#0b0b0b" text-anchor="start">Alan Bean was born in Wheeler, Texas on</text>
+<text x="516" y="134" font-size="14.5" font-weight="500" fill="#0b0b0b" text-anchor="start">15 March 1932 and flew on Apollo 12.</text>
+<text x="516" y="160" font-size="11.5" font-weight="400" fill="#52514e" text-anchor="start">score = (BLEU + ROUGE-L) / 2 vs. human references</text>
+<rect x="40" y="188" width="880" height="56" rx="10" fill="#fbe0d4" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="56" y="211" font-size="12.5" font-weight="400" fill="#0b0b0b" text-anchor="start">Why it is hard: in the hidden test set, 83 % of entity mentions are names never seen in training (dev: 0 %),</text>
+<text x="56" y="231" font-size="12.5" font-weight="400" fill="#0b0b0b" text-anchor="start">and about 30 % of inputs use relations that never appear in training (films, music, scientists).</text>
+<text x="40" y="270" font-size="12" font-weight="700" fill="#898781" text-anchor="start">2 · OUR PIPELINE  (same steps at training time; the reference gets the same placeholders)</text>
+<rect x="40" y="284" width="200" height="64" rx="10" fill="#f4f3ef" stroke="#c3c2b7" stroke-width="1.5"/>
+<text x="56" y="311" font-size="14" font-weight="700" fill="#0b0b0b" text-anchor="start">1 · Normalise</text>
+<text x="56" y="331" font-size="11.5" font-weight="400" fill="#52514e" text-anchor="start">underscores, camelCase</text>
+<rect x="256" y="284" width="664" height="64" rx="10" fill="#f4f3ef" stroke="#e1e0d9" stroke-width="1.5"/>
+<text x="272" y="322" font-size="13" font-weight="500" fill="#0b0b0b" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>Alan Bean | birth place | Wheeler, Texas   ·   … | birth date | 1932-03-15   ·   …</text>
+<line x1="140" y1="349" x2="140" y2="359" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="360" width="200" height="64" rx="10" fill="#f4f3ef" stroke="#c3c2b7" stroke-width="1.5"/>
+<text x="56" y="387" font-size="14" font-weight="700" fill="#0b0b0b" text-anchor="start">2 · Delexicalise</text>
+<text x="56" y="407" font-size="11.5" font-weight="400" fill="#52514e" text-anchor="start">names, dates, numbers → ENTn</text>
+<rect x="256" y="360" width="664" height="64" rx="10" fill="#f4f3ef" stroke="#e1e0d9" stroke-width="1.5"/>
+<text x="272" y="386" font-size="13" font-weight="500" fill="#0b0b0b" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>ENT1 | birth place | ENT2   ·   ENT1 | birth date | ENT3   ·   ENT1 | mission | ENT4</text>
+<text x="272" y="408" font-size="11.5" font-weight="400" fill="#52514e" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>ENT1 = Alan Bean · ENT2 = Wheeler, Texas · ENT3 = 15 March 1932 · ENT4 = Apollo 12</text>
+<line x1="140" y1="425" x2="140" y2="435" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="436" width="200" height="64" rx="10" fill="#cde2fb" stroke="#2a78d6" stroke-width="1.5"/>
+<text x="56" y="463" font-size="14" font-weight="700" fill="#0b0b0b" text-anchor="start">3 · Generate</text>
+<text x="56" y="483" font-size="11.5" font-weight="400" fill="#52514e" text-anchor="start">fine-tuned decoder, beam 4</text>
+<rect x="256" y="436" width="664" height="64" rx="10" fill="#f4f3ef" stroke="#e1e0d9" stroke-width="1.5"/>
+<text x="272" y="462" font-size="13" font-weight="500" fill="#0b0b0b" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>ENT1 was born in ENT2 on ENT3 and flew on ENT4.</text>
+<text x="272" y="484" font-size="11.5" font-weight="400" fill="#52514e" text-anchor="start">EOS blocked for the first 3 tokens  ·  no repeated 4-grams  ·  128 new tokens max</text>
+<line x1="140" y1="501" x2="140" y2="511" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="512" width="200" height="64" rx="10" fill="#f4f3ef" stroke="#c3c2b7" stroke-width="1.5"/>
+<text x="56" y="539" font-size="14" font-weight="700" fill="#0b0b0b" text-anchor="start">4 · Rerank beams</text>
+<text x="56" y="559" font-size="11.5" font-weight="400" fill="#52514e" text-anchor="start">fewest problems, then log-prob</text>
+<rect x="256" y="512" width="664" height="64" rx="10" fill="#f4f3ef" stroke="#e1e0d9" stroke-width="1.5"/>
+<text x="272" y="550" font-size="13" font-weight="500" fill="#0b0b0b" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>✓ ENT1–ENT4 all used   ✓ no invented ENT5   ✓ no loops   ✓ not empty</text>
+<line x1="140" y1="577" x2="140" y2="587" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="40" y="588" width="200" height="64" rx="10" fill="#d3f1e5" stroke="#1baf7a" stroke-width="1.5"/>
+<text x="56" y="615" font-size="14" font-weight="700" fill="#0b0b0b" text-anchor="start">5 · Relexicalise</text>
+<text x="56" y="635" font-size="11.5" font-weight="400" fill="#52514e" text-anchor="start">paste the values back</text>
+<rect x="256" y="588" width="664" height="64" rx="10" fill="#f4f3ef" stroke="#e1e0d9" stroke-width="1.5"/>
+<text x="272" y="626" font-size="13" font-weight="500" fill="#0b0b0b" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>Alan Bean was born in Wheeler, Texas on 15 March 1932 and flew on Apollo 12.</text>
+</svg>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif' role="img" aria-labelledby="title desc">
+<title id="title">Two-stage training and the decoder-only transformer</title><desc id="desc">Stage one pretrains a decoder-only transformer on next-token prediction over GPT-2 tokenised text with 512-token context. Stage two fine-tunes all of its weights on WebNLG prompt and description pairs with the loss masked on the prompt; LoRA was compared. The model has a tied 50,257 by 512 token embedding, ten pre-LayerNorm blocks with grouped-query causal self-attention (8 query heads, 4 key-value heads, rotary position encoding) and a 512-2048-512 GELU feed-forward network, a final LayerNorm and a tied output projection: 54,664,785 parameters.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#898781"/></marker></defs>
+<rect width="960" height="540" rx="16" fill="#1a1a19"/>
+<text x="40" y="42" font-size="12" font-weight="700" fill="#898781" text-anchor="start">1 · TWO-STAGE TRAINING</text>
+<rect x="40" y="58" width="400" height="118" rx="10" fill="#232322" stroke="#383835" stroke-width="1.5"/>
+<text x="56" y="84" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start">Pretraining (HW4P1)</text>
+<text x="56" y="108" font-size="12.5" font-weight="400" fill="#c3c2b7" text-anchor="start">next-token prediction on GPT-2-tokenised</text>
+<text x="56" y="126" font-size="12.5" font-weight="400" fill="#c3c2b7" text-anchor="start">text shards, 512-token windows</text>
+<text x="56" y="156" font-size="12" font-weight="400" fill="#c3c2b7" text-anchor="start">metric: character-level perplexity</text>
+<line x1="240" y1="180" x2="240" y2="210" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="252" y="200" font-size="11.5" font-weight="400" fill="#898781" text-anchor="start">checkpoint loaded strictly</text>
+<rect x="40" y="214" width="400" height="164" rx="10" fill="#16375e" stroke="#3987e5" stroke-width="1.5"/>
+<text x="56" y="240" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start">Supervised fine-tuning (HW4P2)</text>
+<text x="56" y="264" font-size="11.5" font-weight="400" fill="#898781" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>Write an English description of the</text>
+<text x="56" y="281" font-size="11.5" font-weight="400" fill="#898781" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>following RDF triples.</text>
+<text x="56" y="298" font-size="11.5" font-weight="400" fill="#898781" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>Triples:</text>
+<text x="56" y="315" font-size="11.5" font-weight="400" fill="#898781" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>ENT1 | birth place | ENT2</text>
+<text x="56" y="332" font-size="11.5" font-weight="400" fill="#898781" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>Description:</text>
+<text x="56" y="353" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'> ENT1 was born in ENT2.&lt;eos&gt;</text>
+<text x="300" y="298" font-size="11" font-weight="600" fill="#898781" text-anchor="start">prompt:</text>
+<text x="300" y="315" font-size="11" font-weight="400" fill="#898781" text-anchor="start">loss masked</text>
+<text x="300" y="353" font-size="11" font-weight="600" fill="#c3c2b7" text-anchor="start">← loss here</text>
+<rect x="40" y="392" width="400" height="120" rx="10" fill="#232322" stroke="#2c2c2a" stroke-width="1.5"/>
+<text x="56" y="416" font-size="13.5" font-weight="700" fill="#ffffff" text-anchor="start">Full fine-tuning vs. LoRA</text>
+<text x="56" y="438" font-size="12" font-weight="400" fill="#c3c2b7" text-anchor="start">Full: all 54.66 M weights trained (submitted)</text>
+<text x="56" y="458" font-size="12" font-weight="400" fill="#c3c2b7" text-anchor="start">LoRA r = 16 on q, k, v, out: 0.57 M trainable</text>
+<text x="56" y="478" font-size="12" font-weight="400" fill="#c3c2b7" text-anchor="start">Best dev score, raw names, 15 epochs:</text>
+<text x="56" y="498" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="start" font-family='ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace'>Full 68.4  vs.  LoRA 57.5</text>
+<text x="500" y="42" font-size="12" font-weight="700" fill="#898781" text-anchor="start">2 · DECODER-ONLY TRANSFORMER · 54.66 M parameters</text>
+<rect x="540" y="58" width="340" height="46" rx="10" fill="#232322" stroke="#383835" stroke-width="1.5"/>
+<text x="710.0" y="78.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Token embedding  50,257 × 512</text>
+<text x="710.0" y="96.0" font-size="11" font-weight="400" fill="#c3c2b7" text-anchor="middle">weights tied with the output layer</text>
+<line x1="710.0" y1="106" x2="710.0" y2="124" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="510" y="128" width="400" height="270" rx="10" fill="none" stroke="#3987e5" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="524" y="148" font-size="12" font-weight="700" fill="#3987e5" text-anchor="start">× 10 blocks</text>
+<text x="896" y="148" font-size="11" font-weight="400" fill="#c3c2b7" text-anchor="end">pre-LayerNorm, residual</text>
+<rect x="540" y="158" width="340" height="30" rx="10" fill="#232322" stroke="#383835" stroke-width="1.5"/>
+<text x="710.0" y="173.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">LayerNorm</text>
+<line x1="710.0" y1="190" x2="710.0" y2="200" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="540" y="202" width="340" height="64" rx="10" fill="#16375e" stroke="#3987e5" stroke-width="1.5"/>
+<text x="710.0" y="231.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Causal self-attention (GQA)</text>
+<text x="710.0" y="249.0" font-size="11" font-weight="400" fill="#c3c2b7" text-anchor="middle">8 query heads · 4 key/value heads · RoPE</text>
+<line x1="710.0" y1="268" x2="710.0" y2="280" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="540" y="282" width="340" height="30" rx="10" fill="#232322" stroke="#383835" stroke-width="1.5"/>
+<text x="710.0" y="297.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">LayerNorm</text>
+<line x1="710.0" y1="314" x2="710.0" y2="324" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="540" y="326" width="340" height="56" rx="10" fill="#16375e" stroke="#3987e5" stroke-width="1.5"/>
+<text x="710.0" y="351.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Feed-forward</text>
+<text x="710.0" y="369.0" font-size="11" font-weight="400" fill="#c3c2b7" text-anchor="middle">512 → 2048 → 512, GELU, dropout 0.1</text>
+<path d="M710.0,154 L898,154 L898,268 L718.0,268" fill="none" stroke="#898781" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrow)"/>
+<text x="902" y="211.0" font-size="14" font-weight="700" fill="#898781" text-anchor="start">+</text>
+<path d="M710.0,278 L898,278 L898,384 L718.0,384" fill="none" stroke="#898781" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#arrow)"/>
+<text x="902" y="331.0" font-size="14" font-weight="700" fill="#898781" text-anchor="start">+</text>
+<line x1="710.0" y1="400" x2="710.0" y2="414" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="540" y="418" width="340" height="30" rx="10" fill="#232322" stroke="#383835" stroke-width="1.5"/>
+<text x="710.0" y="433.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Final LayerNorm</text>
+<line x1="710.0" y1="450" x2="710.0" y2="462" stroke="#898781" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="540" y="466" width="340" height="46" rx="10" fill="#232322" stroke="#383835" stroke-width="1.5"/>
+<text x="710.0" y="486.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Output projection (tied)</text>
+<text x="710.0" y="504.0" font-size="11" font-weight="400" fill="#c3c2b7" text-anchor="middle">next-token logits over 50,257 GPT-2 tokens</text>
+</svg>

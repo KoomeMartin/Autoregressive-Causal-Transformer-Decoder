@@ -27,3 +27,10 @@ results.csv
 *.zip
 submission/
 F26_HW4P2_Writeup.pdf
+
+# Kaggle prediction files and local credentials
+results_alternative.csv
+dev_predictions.csv
+results_*.csv
+kaggle.json
+.env
